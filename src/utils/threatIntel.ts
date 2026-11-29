@@ -25,6 +25,8 @@ export const RISK_THRESHOLDS = {
  * Maps a numeric risk score (1-100) to its formal SOC risk tier.
  */
 export function classifyRiskScore(score: number): RiskClassification {
+  // Invalid scores must never be interpreted as low risk.
+  if (!Number.isFinite(score)) return 'critical';
   const boundedScore = Math.min(100, Math.max(1, Math.round(score)));
   if (boundedScore >= RISK_THRESHOLDS.CRITICAL) return 'critical';
   if (boundedScore >= RISK_THRESHOLDS.HIGH) return 'high';
@@ -56,6 +58,8 @@ export interface RiskEvaluationResult {
  */
 export function evaluateIndicatorRisk(input: RiskEvaluationInput): RiskEvaluationResult {
   const factors: RiskFactor[] = [];
+  const safeCount = (value: number | undefined, invalidFallback: number) =>
+    value === undefined ? 0 : Number.isFinite(value) ? Math.max(0, value) : invalidFallback;
 
   // Factor 1: Indicator Type & Inherent Surface Risk (Max 25 pts)
   // Hashes (malware binaries) and specific URLs carry higher inherent threat specificity than raw IPs
@@ -80,13 +84,14 @@ export function evaluateIndicatorRisk(input: RiskEvaluationInput): RiskEvaluatio
 
   // Factor 2: Incident & Alert Cross-Correlation (Max 35 pts)
   let alertScore = 0;
-  const alertCount = input.associatedAlertCount ?? 0;
+  const alertCount = safeCount(input.associatedAlertCount, Number.MAX_SAFE_INTEGER);
+  const eventCount = safeCount(input.associatedEventCount, Number.MAX_SAFE_INTEGER);
   if (input.hasCriticalAlert) {
     alertScore = 35;
   } else if (alertCount > 0) {
     alertScore = Math.min(30, 18 + alertCount * 4);
-  } else if ((input.associatedEventCount ?? 0) > 0) {
-    alertScore = Math.min(15, (input.associatedEventCount ?? 0) * 3);
+  } else if (eventCount > 0) {
+    alertScore = Math.min(15, eventCount * 3);
   }
 
   factors.push({
@@ -98,13 +103,16 @@ export function evaluateIndicatorRisk(input: RiskEvaluationInput): RiskEvaluatio
       ? 'Directly correlated with high-priority Critical SOC Alert in active triage.'
       : alertCount > 0
       ? `Correlated with ${alertCount} active security alert(s) in homelab detection queue.`
-      : (input.associatedEventCount ?? 0) > 0
-      ? `Observed in ${input.associatedEventCount} unescalated telemetry event records.`
+      : eventCount > 0
+      ? `Observed in ${eventCount} unescalated telemetry event records.`
       : 'No active alert correlation observed; risk contribution minimal.',
   });
 
   // Factor 3: Heuristic Threat Signatures (Max 25 pts)
-  const heuristicScore = Math.min(25, Math.max(0, Math.round(input.heuristicThreatScore ?? 5)));
+  const heuristicInput = input.heuristicThreatScore ?? 5;
+  const heuristicScore = Number.isFinite(heuristicInput)
+    ? Math.min(25, Math.max(0, Math.round(heuristicInput)))
+    : 25;
   factors.push({
     name: 'Heuristic Threat Characteristics',
     weight: 0.25,
@@ -131,7 +139,10 @@ export function evaluateIndicatorRisk(input: RiskEvaluationInput): RiskEvaluatio
   const classification = classifyRiskScore(finalRiskScore);
 
   // Confidence is calculated independently: reflects sensor corroboration & feed reliability (0-100)
-  const sourceWeight = input.sourceReliabilityWeight ?? 0.8;
+  const reliabilityInput = input.sourceReliabilityWeight ?? 0.8;
+  const sourceWeight = Number.isFinite(reliabilityInput)
+    ? Math.min(1, Math.max(0, reliabilityInput))
+    : 0;
   const corroborationBonus = (alertCount > 0 ? 15 : 0) + ((input.associatedEventCount ?? 0) > 1 ? 10 : 0);
   const rawConfidence = Math.round(sourceWeight * 70 + corroborationBonus);
   const confidence = Math.min(98, Math.max(25, rawConfidence));

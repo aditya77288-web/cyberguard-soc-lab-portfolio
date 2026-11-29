@@ -270,6 +270,31 @@ test('Unsupported rule condition never generates a match', () => {
   assert.equal(match, null);
 });
 
+test('Malformed rules and empty logical conditions fail closed without throwing', () => {
+  const malformedRules = [
+    null,
+    { ...MOCK_TEST_RULES[0], detection: null },
+    { ...MOCK_TEST_RULES[0], detection: { ...MOCK_TEST_RULES[0].detection, condition: null } },
+    {
+      ...MOCK_TEST_RULES[0],
+      detection: { ...MOCK_TEST_RULES[0].detection, condition: { type: 'all', selections: [] } },
+    },
+    {
+      ...MOCK_TEST_RULES[0],
+      detection: { ...MOCK_TEST_RULES[0].detection, condition: { type: 'selection', selections: ['missing'] } },
+    },
+  ] as any[];
+
+  for (const rule of malformedRules) {
+    assert.equal(evaluateRuleOnEvent(rule, MOCK_TEST_EVENTS[0]), null);
+  }
+
+  const result = evaluateDetectionRules(malformedRules, MOCK_TEST_EVENTS);
+  assert.equal(result.totalRulesEvaluated, malformedRules.length);
+  assert.equal(result.unsupportedRulesCount, malformedRules.length);
+  assert.equal(result.totalMatches, 0);
+});
+
 test('Supported AND condition requires all selections to match', () => {
   // EVT-TEST-2 matches both port 22 and message 'failed ssh password'
   const match = evaluateRuleOnEvent(MOCK_TEST_RULES[1], MOCK_TEST_EVENTS[1]);

@@ -6,7 +6,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4.3-38B2AC.svg)](https://tailwindcss.com)
 [![Vite](https://img.shields.io/badge/Vite-8.3-646CFF.svg)](https://vitejs.dev)
 [![Bun](https://img.shields.io/badge/Bun-1.4-FBF0DF.svg?logo=bun&logoColor=black)](https://bun.sh)
-[![Unit Tests](https://img.shields.io/badge/tests-109%20passed-emerald.svg)](src/utils)
+[![Unit Tests](https://img.shields.io/badge/tests-118%20passed-emerald.svg)](src/utils)
 [![License](https://img.shields.io/badge/license-MIT-slate.svg)](LICENSE)
 
 > **An educational SOC dashboard simulation featuring security alert triage, event exploration, threat intelligence, Sigma detection rules, MITRE ATT&CK mapping, incident response, and reporting.**
@@ -171,7 +171,7 @@ CyberGuard SOC Lab comprises 10 integrated educational SOC modules:
 
 ### 10. Settings & Simulation Controls
 * **Centralized Configuration Dashboard**:
-  - **General Preferences**: Analyst display name, default landing module, date formats (ISO 8601, US, International), time zone selection (UTC, EST, PST, GMT, JST), 12h/24h clock, and table row density (Comfortable vs Compact).
+  - **General Preferences**: Analyst display name, default landing module, date formats (ISO 8601, US, International), IANA time zone selection (UTC, New York, Los Angeles, London, Kolkata, Tokyo), 12h/24h clock, and table row density (Comfortable vs Compact).
   - **Dashboard Preferences**: Configurable refresh display preferences, trend chart window defaults, and widget visibility toggles.
   - **Simulation Controls**: Global simulation enable/disable toggle, synthetic anomaly settings, and ingestion controls.
   - **Notification Preferences**: In-app alert banners and severity-specific notification thresholds.
@@ -259,7 +259,7 @@ All data is stored exclusively in client-side `localStorage` under strictly isol
 | **Package Manager & Runtime** | Bun 1.4 (`bun.lock`) | Fast dependency management, locked reproducible installs, CI pipeline |
 | **Iconography** | Lucide React (`lucide-react`) | Enterprise security, networking, and triage iconography |
 | **Animations** | Motion (`motion`) | Smooth modal transitions and UI drawer animations |
-| **Testing** | Node.js Test Runner / Bun Test (`node:test`, `tsx --test` / `bun test`) | Blazing-fast native TypeScript unit test execution (109 passing tests) |
+| **Testing** | Node.js Test Runner / Bun Test (`node:test`, `tsx --test` / `bun test`) | TypeScript unit tests (118 passing tests) |
 
 ---
 
@@ -344,7 +344,7 @@ bun install --frozen-lockfile
 > **Note for npm users**: You can alternatively run `npm install`. Note that `bun.lock` is the authoritative lockfile checked into the repository and validated by CI.
 
 ### Development Server
-Launch the local development server on `http://localhost:3000`:
+Launch the local-only development server on `http://localhost:3000`:
 
 ```bash
 # Using Bun (Recommended)
@@ -353,6 +353,8 @@ bun run dev
 # Or using npm
 npm run dev
 ```
+
+To expose the development server intentionally in a development container, pass Vite's host flag explicitly (for example, `npm run dev -- --host 0.0.0.0`).
 
 ### Production Build
 Compile TypeScript and generate an optimized production bundle:
@@ -376,7 +378,7 @@ npm run preview
 ```
 
 ### Running Tests
-Execute the comprehensive 109-test suite across all 10 domain modules:
+Execute the comprehensive 118-test suite across all 10 domain modules:
 
 ```bash
 # Using Bun (Instant execution via native test runner)
@@ -395,7 +397,7 @@ npx tsx --test src/utils/*.test.ts
 
 The test suite covers pure business logic, metric calculations, filtering, and storage operations using Node.js's native test runner (`node:test` and `node:assert/strict`):
 
-* **109 Unit Tests Across 10 Test Suites**:
+* **118 Unit Tests Across 10 Test Suites**:
   - `alerts.test.ts`: Triage lifecycle transitions, priority calculation, filtering, case note appending.
   - `dataSources.test.ts`: Collector status assessment, simulated connection checks, ingestion pipeline.
   - `detectionEngine.test.ts`: Sigma rule condition parser, operator evaluation, safe execution guarantees.

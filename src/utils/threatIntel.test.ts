@@ -172,6 +172,25 @@ test('classifyRiskScore maps accurately to documented thresholds', () => {
   assert.equal(classifyRiskScore(1), 'low');
 });
 
+test('non-finite threat inputs cannot produce low-risk or non-finite scores', () => {
+  assert.equal(classifyRiskScore(Number.NaN), 'critical');
+  assert.equal(classifyRiskScore(Number.POSITIVE_INFINITY), 'critical');
+  for (const result of [
+    evaluateIndicatorRisk({ type: 'ipv4', value: '192.0.2.8', heuristicThreatScore: Number.NaN }),
+    evaluateIndicatorRisk({ type: 'ipv4', value: '192.0.2.8', associatedAlertCount: Number.NaN }),
+    evaluateIndicatorRisk({ type: 'ipv4', value: '192.0.2.8', associatedEventCount: Number.POSITIVE_INFINITY }),
+    evaluateIndicatorRisk({ type: 'ipv4', value: '192.0.2.8', sourceReliabilityWeight: Number.NaN }),
+  ]) {
+    assert.ok(Number.isFinite(result.riskScore));
+    assert.ok(Number.isFinite(result.confidence));
+    assert.ok(result.riskScore >= 1 && result.riskScore <= 100);
+    assert.ok(result.confidence >= 25 && result.confidence <= 98);
+  }
+  assert.equal(evaluateIndicatorRisk({ type: 'ipv4', value: '192.0.2.8', heuristicThreatScore: Number.NaN }).classification, 'medium');
+  assert.equal(evaluateIndicatorRisk({ type: 'ipv4', value: '192.0.2.8', associatedAlertCount: Number.NaN }).classification, 'medium');
+  assert.equal(evaluateIndicatorRisk({ type: 'ipv4', value: '192.0.2.8', sourceReliabilityWeight: Number.NaN }).confidence, 25);
+});
+
 test('Confidence and risk scores are distinguished and independently calculated', () => {
   // A verified benign update mirror has low risk (5) but extremely high confidence (99%)
   const benignIndicator = TEST_INDICATORS.find((i) => i.id === 'IOC-TEST-5')!;

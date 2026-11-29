@@ -77,17 +77,78 @@ import {
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import { OperationsFloor } from './components/dashboard/OperationsFloor';
-import { SecurityAlertsPage } from './components/alerts/SecurityAlertsPage';
-import { EventExplorerPage } from './components/events/EventExplorerPage';
-import { ThreatIntelPage } from './components/intel/ThreatIntelPage';
-import { DetectionRulesPage } from './components/rules/DetectionRulesPage';
-import { MitreAttackPage } from './components/mitre/MitreAttackPage';
-import { IncidentResponsePage } from './components/incidents/IncidentResponsePage';
-import { IncidentReportsPage } from './components/reports/IncidentReportsPage';
-import { DataSourcesPage } from './components/sources/DataSourcesPage';
-import { SettingsPage } from './components/settings/SettingsPage';
+const SecurityAlertsPage = React.lazy(() =>
+  import('./components/alerts/SecurityAlertsPage').then((module) => ({ default: module.SecurityAlertsPage }))
+);
+const EventExplorerPage = React.lazy(() =>
+  import('./components/events/EventExplorerPage').then((module) => ({ default: module.EventExplorerPage }))
+);
+const ThreatIntelPage = React.lazy(() =>
+  import('./components/intel/ThreatIntelPage').then((module) => ({ default: module.ThreatIntelPage }))
+);
+const DetectionRulesPage = React.lazy(() =>
+  import('./components/rules/DetectionRulesPage').then((module) => ({ default: module.DetectionRulesPage }))
+);
+const MitreAttackPage = React.lazy(() =>
+  import('./components/mitre/MitreAttackPage').then((module) => ({ default: module.MitreAttackPage }))
+);
+const IncidentResponsePage = React.lazy(() =>
+  import('./components/incidents/IncidentResponsePage').then((module) => ({ default: module.IncidentResponsePage }))
+);
+const IncidentReportsPage = React.lazy(() =>
+  import('./components/reports/IncidentReportsPage').then((module) => ({ default: module.IncidentReportsPage }))
+);
+const DataSourcesPage = React.lazy(() =>
+  import('./components/sources/DataSourcesPage').then((module) => ({ default: module.DataSourcesPage }))
+);
+const SettingsPage = React.lazy(() =>
+  import('./components/settings/SettingsPage').then((module) => ({ default: module.SettingsPage }))
+);
 import { ResetScopeType } from './components/settings/ResetConfirmationModal';
 import { ModulePlaceholder } from './components/placeholders/ModulePlaceholder';
+
+class ScreenLoadErrorBoundary extends React.Component<React.PropsWithChildren, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, _info: React.ErrorInfo) {
+    console.error('Could not load the selected CyberGuard screen.', error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <section className="mx-auto max-w-xl rounded-xl border border-[#CDCFC2] dark:border-[#3A443A] bg-[#F2F0E6] dark:bg-[#1A211B] p-6 text-center" role="alert">
+          <h2 className="text-base font-semibold text-[#1C241F] dark:text-[#F0EFE6]">This screen could not be loaded</h2>
+          <p className="mt-2 text-sm text-[#58635A] dark:text-slate-400">Check your connection and reload CyberGuard SOC Lab.</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-4 rounded-lg bg-[#A9492D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#8F3D27] focus:outline-none focus:ring-2 focus:ring-[#A9492D] focus:ring-offset-2"
+          >
+            Reload application
+          </button>
+        </section>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+function ScreenLoadingFallback() {
+  return (
+    <div className="space-y-4" role="status" aria-live="polite" aria-label="Loading screen">
+      <span className="sr-only">Loading screen…</span>
+      <div className="h-8 w-48 animate-pulse rounded-lg bg-[#E1DED1] dark:bg-[#252C24]" />
+      <div className="h-28 animate-pulse rounded-xl bg-[#E1DED1] dark:bg-[#252C24]" />
+      <div className="h-64 animate-pulse rounded-xl bg-[#E1DED1] dark:bg-[#252C24]" />
+    </div>
+  );
+}
 
 export default function App() {
   // Managed application settings with versioned localStorage persistence
@@ -425,6 +486,8 @@ export default function App() {
           className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 focus:outline-none"
           tabIndex={-1}
         >
+          <ScreenLoadErrorBoundary key={currentTab}>
+            <React.Suspense fallback={<ScreenLoadingFallback />}>
           {currentTab === 'soc-overview' ? (
             <OperationsFloor
               dashboard={settings.dashboard}
@@ -572,6 +635,8 @@ export default function App() {
               onReturnToOverview={() => setCurrentTab('soc-overview')}
             />
           )}
+            </React.Suspense>
+          </ScreenLoadErrorBoundary>
         </main>
       </div>
     </div>

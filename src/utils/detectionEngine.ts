@@ -11,6 +11,36 @@ import {
 
 export const LOCAL_STORAGE_RULES_KEY = 'cyberguard_soc_rules_v1';
 
+function hasValidRuleStructure(rule: unknown): rule is DetectionRule {
+  if (!rule || typeof rule !== 'object') return false;
+  const candidate = rule as Partial<DetectionRule>;
+  const detection = candidate.detection;
+  if (typeof candidate.enabled !== 'boolean' || !candidate.logsource || typeof candidate.logsource !== 'object' ||
+      !detection || typeof detection !== 'object' || !Array.isArray(detection.selections) ||
+      !detection.condition || typeof detection.condition !== 'object') return false;
+
+  const names = new Set<string>();
+  for (const selection of detection.selections) {
+    if (!selection || typeof selection.name !== 'string' || !selection.name || names.has(selection.name) ||
+        !Array.isArray(selection.matchers) || selection.matchers.length === 0 ||
+        (selection.matchAll !== undefined && typeof selection.matchAll !== 'boolean')) return false;
+    names.add(selection.name);
+    for (const matcher of selection.matchers) {
+      if (!matcher || typeof matcher.field !== 'string' || !matcher.field ||
+          typeof matcher.operator !== 'string' || !('value' in matcher)) return false;
+    }
+  }
+
+  const condition = detection.condition;
+  if (!['selection', 'all', 'any', 'unsupported'].includes(condition.type) ||
+      !Array.isArray(condition.selections) ||
+      (condition.type !== 'unsupported' && condition.selections.length === 0) ||
+      condition.selections.some((name) => typeof name !== 'string' || !names.has(name)) ||
+      (condition.type === 'selection' && condition.selections.length !== 1)) return false;
+
+  return true;
+}
+
 /**
  * Safely extracts a value from a SecurityEvent given a field path (e.g. "details.port" or "host").
  */
@@ -124,6 +154,8 @@ export function evaluateRuleOnEvent(
   rule: DetectionRule,
   event: SecurityEvent
 ): DetectionMatch | null {
+  if (!hasValidRuleStructure(rule)) return null;
+
   // 1. Skip disabled or unsupported rules
   if (!rule.enabled || rule.status === 'disabled' || rule.status === 'unsupported') {
     return null;
@@ -229,6 +261,11 @@ export function evaluateDetectionRules(
   let unsupportedCount = 0;
 
   for (const rule of rules) {
+    if (!hasValidRuleStructure(rule)) {
+      unsupportedCount++;
+      continue;
+    }
+
     if (rule.status === 'unsupported' || rule.detection.condition.type === 'unsupported') {
       unsupportedCount++;
       continue;
