@@ -824,6 +824,7 @@ export type TimeZoneOption =
   | 'America/New_York'
   | 'America/Los_Angeles'
   | 'Europe/London'
+  | 'Asia/Kolkata'
   | 'Asia/Tokyo';
 
 export type TableDensityOption = 'comfortable' | 'compact';

@@ -597,6 +597,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     <option value="America/New_York">Eastern Time (EST/EDT)</option>
                     <option value="America/Los_Angeles">Pacific Time (PST/PDT)</option>
                     <option value="Europe/London">London (GMT/BST)</option>
+                    <option value="Asia/Kolkata">India Standard Time (IST)</option>
                     <option value="Asia/Tokyo">Tokyo (JST)</option>
                   </select>
                   <p className="text-[11px] text-[#58635A] dark:text-slate-400">

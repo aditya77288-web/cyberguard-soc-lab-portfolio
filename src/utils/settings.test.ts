@@ -147,7 +147,7 @@ describe('Settings & Simulation Controls (Stage 10)', () => {
     assert.match(defaultFormat, /2026-10-31 14:30:00 UTC/);
 
     const us12Hour = formatSocTimestamp(isoString, 'MM/DD/YYYY', '12-hour', 'America/New_York');
-    assert.match(us12Hour, /10\/31\/2026 2:30:00 PM/);
+    assert.match(us12Hour, /10\/31\/2026 10:30:00 AM/);
 
     const euFormat = formatSocTimestamp(isoString, 'DD/MM/YYYY', '24-hour', 'Europe/London');
     assert.match(euFormat, /31\/10\/2026 14:30:00/);
@@ -155,6 +155,36 @@ describe('Settings & Simulation Controls (Stage 10)', () => {
     // Handles empty or invalid dates safely
     assert.equal(formatSocTimestamp(null), '—');
     assert.equal(formatSocTimestamp('invalid-date'), 'invalid-date');
+  });
+
+  test('formats timestamps in UTC, Kolkata, London, and New York using the selected IANA zone', () => {
+    const timestamp = '2026-01-15T12:34:56Z';
+
+    assert.equal(formatSocTimestamp(timestamp, 'YYYY-MM-DD', '24-hour', 'UTC'), '2026-01-15 12:34:56 UTC');
+    assert.equal(formatSocTimestamp(timestamp, 'YYYY-MM-DD', '24-hour', 'Asia/Kolkata'), '2026-01-15 18:04:56 (Kolkata)');
+    assert.equal(formatSocTimestamp(timestamp, 'YYYY-MM-DD', '24-hour', 'Europe/London'), '2026-01-15 12:34:56 (London)');
+    assert.equal(formatSocTimestamp(timestamp, 'YYYY-MM-DD', '24-hour', 'America/New_York'), '2026-01-15 07:34:56 (New_York)');
+  });
+
+  test('applies date and time preferences after converting across date boundaries', () => {
+    const timestamp = '2026-01-01T00:30:00Z';
+
+    assert.equal(formatSocTimestamp(timestamp, 'MM/DD/YYYY', '12-hour', 'America/New_York'), '12/31/2025 7:30:00 PM (New_York)');
+    assert.equal(formatSocTimestamp(timestamp, 'DD/MM/YYYY', '24-hour', 'Asia/Kolkata'), '01/01/2026 06:00:00 (Kolkata)');
+  });
+
+  test('handles London and New York daylight-saving transitions', () => {
+    assert.equal(formatSocTimestamp('2026-03-29T00:30:00Z', 'YYYY-MM-DD', '24-hour', 'Europe/London'), '2026-03-29 00:30:00 (London)');
+    assert.equal(formatSocTimestamp('2026-03-29T01:30:00Z', 'YYYY-MM-DD', '24-hour', 'Europe/London'), '2026-03-29 02:30:00 (London)');
+
+    assert.equal(formatSocTimestamp('2026-03-08T06:59:59Z', 'YYYY-MM-DD', '24-hour', 'America/New_York'), '2026-03-08 01:59:59 (New_York)');
+    assert.equal(formatSocTimestamp('2026-03-08T07:00:00Z', 'YYYY-MM-DD', '24-hour', 'America/New_York'), '2026-03-08 03:00:00 (New_York)');
+    assert.equal(formatSocTimestamp('2026-11-01T05:30:00Z', 'YYYY-MM-DD', '12-hour', 'America/New_York'), '2026-11-01 1:30:00 AM (New_York)');
+    assert.equal(formatSocTimestamp('2026-11-01T06:30:00Z', 'YYYY-MM-DD', '12-hour', 'America/New_York'), '2026-11-01 1:30:00 AM (New_York)');
+  });
+
+  test('falls back to UTC for an invalid time-zone identifier', () => {
+    assert.equal(formatSocTimestamp('2026-01-15T12:34:56Z', 'YYYY-MM-DD', '24-hour', 'Not/A_Time_Zone' as any), '2026-01-15 12:34:56 UTC');
   });
 
   // 6. Notification preference updates

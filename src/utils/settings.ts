@@ -183,10 +183,42 @@ export function formatSocTimestamp(
   if (isNaN(date.getTime())) return String(isoString);
 
   try {
-    // Date part formatting
-    const year = date.getUTCFullYear();
-    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(date.getUTCDate()).padStart(2, '0');
+    // Let the runtime's IANA time-zone database apply the correct offset,
+    // including daylight-saving transitions. Fall back to UTC if old or
+    // externally supplied settings contain an invalid zone identifier.
+    let resolvedTimeZone = timeZone as string;
+    let parts: Intl.DateTimeFormatPart[];
+    try {
+      const formatter = new Intl.DateTimeFormat('en-US-u-nu-latn', {
+        timeZone: resolvedTimeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: timeFormat === '12-hour' ? 'h12' : 'h23',
+      });
+      parts = formatter.formatToParts(date);
+    } catch {
+      resolvedTimeZone = 'UTC';
+      const formatter = new Intl.DateTimeFormat('en-US-u-nu-latn', {
+        timeZone: resolvedTimeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: timeFormat === '12-hour' ? 'h12' : 'h23',
+      });
+      parts = formatter.formatToParts(date);
+    }
+
+    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? '';
+    const year = part('year');
+    const month = part('month');
+    const day = part('day');
 
     let formattedDate = `${year}-${month}-${day}`;
     if (dateFormat === 'MM/DD/YYYY') {
@@ -195,19 +227,14 @@ export function formatSocTimestamp(
       formattedDate = `${day}/${month}/${year}`;
     }
 
-    // Time part formatting
-    let hours = date.getUTCHours();
-    const minutes = String(date.getUTCMinutes()).padStart(2, '0');
-    const seconds = String(date.getUTCSeconds()).padStart(2, '0');
+    const hour = part('hour');
+    const minutes = part('minute');
+    const seconds = part('second');
+    const formattedTime = timeFormat === '12-hour'
+      ? `${Number(hour)}:${minutes}:${seconds} ${part('dayPeriod')}`
+      : `${hour}:${minutes}:${seconds}`;
 
-    let formattedTime = `${String(hours).padStart(2, '0')}:${minutes}:${seconds}`;
-    if (timeFormat === '12-hour') {
-      const ampm = hours >= 12 ? 'PM' : 'AM';
-      hours = hours % 12 || 12;
-      formattedTime = `${hours}:${minutes}:${seconds} ${ampm}`;
-    }
-
-    const tzSuffix = timeZone === 'UTC' ? ' UTC' : ` (${timeZone.split('/')[1] || timeZone})`;
+    const tzSuffix = resolvedTimeZone === 'UTC' ? ' UTC' : ` (${resolvedTimeZone.split('/').pop() || resolvedTimeZone})`;
     return `${formattedDate} ${formattedTime}${tzSuffix}`;
   } catch (_e) {
     return isoString;
