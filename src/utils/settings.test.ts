@@ -12,6 +12,7 @@ import {
   DEFAULT_SIMULATION_SETTINGS,
   DEFAULT_NOTIFICATION_PREFERENCES,
   SETTINGS_STORAGE_KEY,
+  MAX_BACKUP_IMPORT_BYTES,
   ALL_SOC_STORAGE_KEYS,
   loadStoredSettings,
   saveStoredSettings,
@@ -116,6 +117,26 @@ describe('Settings & Simulation Controls (Stage 10)', () => {
     const partialRecovered = loadStoredSettings();
     assert.equal(partialRecovered.general.analystDisplayName, 'Custom');
     assert.equal(partialRecovered.dashboard.showTotalEventsCard, true);
+  });
+
+  test('normalizes invalid saved enums, time zones, numeric settings, and malformed nested settings', () => {
+    mockStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
+      general: { dateFormat: 'DD-YYYY-MM', timeFormat: 'sometimes', timeZone: 'Not/A_Zone', defaultLandingPage: 'unknown', tableDensity: 'huge' },
+      dashboard: null,
+      simulation: { defaultBatchSize: 100000, generationRateMode: 'infinite', severityDistribution: 'unknown' },
+      notifications: 'malformed',
+    }));
+
+    const recovered = loadStoredSettings();
+    assert.equal(recovered.general.dateFormat, DEFAULT_GENERAL_SETTINGS.dateFormat);
+    assert.equal(recovered.general.timeFormat, DEFAULT_GENERAL_SETTINGS.timeFormat);
+    assert.equal(recovered.general.timeZone, DEFAULT_GENERAL_SETTINGS.timeZone);
+    assert.equal(recovered.general.defaultLandingPage, DEFAULT_GENERAL_SETTINGS.defaultLandingPage);
+    assert.equal(recovered.general.tableDensity, DEFAULT_GENERAL_SETTINGS.tableDensity);
+    assert.equal(recovered.dashboard.showTotalEventsCard, DEFAULT_DASHBOARD_PREFERENCES.showTotalEventsCard);
+    assert.equal(recovered.simulation.defaultBatchSize, DEFAULT_SIMULATION_SETTINGS.defaultBatchSize);
+    assert.equal(recovered.simulation.generationRateMode, DEFAULT_SIMULATION_SETTINGS.generationRateMode);
+    assert.equal(recovered.notifications.criticalAlerts, DEFAULT_NOTIFICATION_PREFERENCES.criticalAlerts);
   });
 
   // 4. Dashboard preference updates
@@ -290,6 +311,30 @@ describe('Settings & Simulation Controls (Stage 10)', () => {
     assert.match(result.errors[0], /Unsupported schema version "v999-unsupported"/);
   });
 
+  test('rejects imported settings with invalid enums, time zones, numeric ranges, or nested objects', () => {
+    const invalidSettings = [
+      { ...DEFAULT_APPLICATION_SETTINGS, general: { ...DEFAULT_GENERAL_SETTINGS, dateFormat: 'YYYY/DD/MM' as any } },
+      { ...DEFAULT_APPLICATION_SETTINGS, general: { ...DEFAULT_GENERAL_SETTINGS, timeZone: 'Not/A_Zone' as any } },
+      { ...DEFAULT_APPLICATION_SETTINGS, simulation: { ...DEFAULT_SIMULATION_SETTINGS, defaultBatchSize: 1000 } },
+      { ...DEFAULT_APPLICATION_SETTINGS, dashboard: null as any },
+    ];
+
+    for (const settings of invalidSettings) {
+      const result = validateImportPayload(JSON.stringify({
+        backupMetadata: { schemaVersion: 'v1' },
+        settings,
+      }));
+      assert.equal(result.isValid, false);
+      assert.match(result.errors.join(' '), /Settings category is incomplete/);
+    }
+  });
+
+  test('rejects oversized backups before parsing', () => {
+    const result = validateImportPayload(' '.repeat(MAX_BACKUP_IMPORT_BYTES + 1));
+    assert.equal(result.isValid, false);
+    assert.match(result.errors[0], /exceeds the 10 MB size limit/);
+  });
+
   // 12. Import preview and validation
   test('12. Import preview validates record shapes and accurately counts records', () => {
     const validBackup = JSON.stringify({
@@ -352,6 +397,16 @@ describe('Settings & Simulation Controls (Stage 10)', () => {
       alerts: [null],
     }));
     assert.equal(invalidAlert.isValid, false);
+
+    const duplicateAlertId = validateImportPayload(JSON.stringify({
+      backupMetadata: { schemaVersion: 'v1' },
+      alerts: [
+        { id: 'ALT-1', title: 'A', description: 'D', severity: 'high', status: 'New', createdAt: '2026-11-03T07:00:00Z', affectedHost: 'H', detectionRuleId: 'R', detectionRuleName: 'R', assignedAnalyst: null, relatedEventIds: [], investigationNotes: [] },
+        { id: 'ALT-1', title: 'B', description: 'D', severity: 'high', status: 'New', createdAt: '2026-11-03T07:00:00Z', affectedHost: 'H', detectionRuleId: 'R', detectionRuleName: 'R', assignedAnalyst: null, relatedEventIds: [], investigationNotes: [] },
+      ],
+    }));
+    assert.equal(duplicateAlertId.isValid, false);
+    assert.match(duplicateAlertId.errors.join(' '), /duplicate record IDs/);
 
     const invalidSourceHistory = validateImportPayload(JSON.stringify({
       backupMetadata: { schemaVersion: 'v1' },

@@ -67,6 +67,7 @@ import {
   exportApplicationData,
   downloadBackupFile,
   validateImportPayload,
+  MAX_BACKUP_IMPORT_BYTES,
   calculateStorageSystemInfo,
 } from '../../utils/settings';
 import { ImportBackupModal } from './ImportBackupModal';
@@ -246,6 +247,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     if (!file) return;
 
     setImportFileName(file.name);
+    if (file.size > MAX_BACKUP_IMPORT_BYTES) {
+      setImportValidationResult({
+        isValid: false,
+        errors: [`Import rejected: Backup exceeds the ${MAX_BACKUP_IMPORT_BYTES / (1024 * 1024)} MB size limit.`],
+        warnings: [],
+      });
+      setIsImportModalOpen(true);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (event) => {
       const content = event.target?.result as string;

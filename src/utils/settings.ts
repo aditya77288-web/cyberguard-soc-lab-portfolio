@@ -27,6 +27,7 @@ import {
 } from '../types/soc';
 
 export const SETTINGS_STORAGE_KEY = 'cyberguard_soc_settings_v1';
+export const MAX_BACKUP_IMPORT_BYTES = 10 * 1024 * 1024;
 
 export const ALL_SOC_STORAGE_KEYS = [
   'cyberguard_soc_settings_v1',
@@ -88,6 +89,84 @@ export const DEFAULT_APPLICATION_SETTINGS: ApplicationSettings = {
   updatedAt: '2026-11-03T07:00:00Z',
 };
 
+const isSettingsRecord = (value: unknown): value is Record<string, any> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+const isValidTimeZone = (value: unknown): value is TimeZoneOption => {
+  if (typeof value !== 'string') return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+function normalizeStoredSettings(parsed: unknown): ApplicationSettings {
+  const source = isSettingsRecord(parsed) ? parsed : {};
+  const general = isSettingsRecord(source.general) ? source.general : {};
+  const dashboard = isSettingsRecord(source.dashboard) ? source.dashboard : {};
+  const simulation = isSettingsRecord(source.simulation) ? source.simulation : {};
+  const notifications = isSettingsRecord(source.notifications) ? source.notifications : {};
+  const booleanPreference = (value: unknown, fallback: boolean) =>
+    typeof value === 'boolean' ? value : fallback;
+
+  return {
+    version: '1.10.0',
+    schemaVersion: 'v1',
+    general: {
+      ...DEFAULT_GENERAL_SETTINGS,
+      analystDisplayName: typeof general.analystDisplayName === 'string'
+        ? general.analystDisplayName
+        : DEFAULT_GENERAL_SETTINGS.analystDisplayName,
+      dateFormat: ['YYYY-MM-DD', 'MM/DD/YYYY', 'DD/MM/YYYY'].includes(general.dateFormat)
+        ? general.dateFormat
+        : DEFAULT_GENERAL_SETTINGS.dateFormat,
+      timeFormat: ['12-hour', '24-hour'].includes(general.timeFormat)
+        ? general.timeFormat
+        : DEFAULT_GENERAL_SETTINGS.timeFormat,
+      timeZone: isValidTimeZone(general.timeZone) ? general.timeZone : DEFAULT_GENERAL_SETTINGS.timeZone,
+      defaultLandingPage: ['soc-overview', 'security-alerts', 'event-explorer', 'threat-intel', 'detection-rules', 'mitre-attack', 'incident-response', 'incident-reports', 'data-sources', 'settings'].includes(general.defaultLandingPage)
+        ? general.defaultLandingPage
+        : DEFAULT_GENERAL_SETTINGS.defaultLandingPage,
+      tableDensity: ['comfortable', 'compact'].includes(general.tableDensity)
+        ? general.tableDensity
+        : DEFAULT_GENERAL_SETTINGS.tableDensity,
+      theme: ['dark', 'light', 'system'].includes(general.theme) ? general.theme : DEFAULT_GENERAL_SETTINGS.theme,
+    },
+    dashboard: {
+      ...DEFAULT_DASHBOARD_PREFERENCES,
+      ...Object.fromEntries(Object.keys(DEFAULT_DASHBOARD_PREFERENCES).map((key) => [
+        key,
+        key === 'defaultTimeRange'
+          ? ['1h', '6h', '12h', '24h'].includes(dashboard[key]) ? dashboard[key] : DEFAULT_DASHBOARD_PREFERENCES[key as keyof DashboardPreferences]
+          : booleanPreference(dashboard[key], DEFAULT_DASHBOARD_PREFERENCES[key as keyof DashboardPreferences] as boolean),
+      ])),
+    },
+    simulation: {
+      ...DEFAULT_SIMULATION_SETTINGS,
+      simulationEnabled: booleanPreference(simulation.simulationEnabled, DEFAULT_SIMULATION_SETTINGS.simulationEnabled),
+      defaultBatchSize: [5, 10, 25, 50].includes(simulation.defaultBatchSize)
+        ? simulation.defaultBatchSize
+        : DEFAULT_SIMULATION_SETTINGS.defaultBatchSize,
+      generationRateMode: ['manual', 'burst'].includes(simulation.generationRateMode)
+        ? simulation.generationRateMode
+        : DEFAULT_SIMULATION_SETTINGS.generationRateMode,
+      severityDistribution: ['balanced', 'high-critical', 'low-info'].includes(simulation.severityDistribution)
+        ? simulation.severityDistribution
+        : DEFAULT_SIMULATION_SETTINGS.severityDistribution,
+    },
+    notifications: {
+      ...DEFAULT_NOTIFICATION_PREFERENCES,
+      ...Object.fromEntries(Object.keys(DEFAULT_NOTIFICATION_PREFERENCES).map((key) => [
+        key,
+        booleanPreference(notifications[key], DEFAULT_NOTIFICATION_PREFERENCES[key as keyof NotificationPreferences]),
+      ])),
+    },
+    updatedAt: typeof source.updatedAt === 'string' ? source.updatedAt : new Date().toISOString(),
+  };
+}
+
 /**
  * Loads application settings safely from localStorage.
  * Falls back to DEFAULT_APPLICATION_SETTINGS on empty, missing, or malformed data.
@@ -104,32 +183,11 @@ export function loadStoredSettings(): ApplicationSettings {
     }
 
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') {
+    if (!isSettingsRecord(parsed)) {
       return DEFAULT_APPLICATION_SETTINGS;
     }
 
-    // Merge loaded data with defaults to ensure missing properties are filled
-    return {
-      version: '1.10.0',
-      schemaVersion: 'v1',
-      general: {
-        ...DEFAULT_GENERAL_SETTINGS,
-        ...(parsed.general || {}),
-      },
-      dashboard: {
-        ...DEFAULT_DASHBOARD_PREFERENCES,
-        ...(parsed.dashboard || {}),
-      },
-      simulation: {
-        ...DEFAULT_SIMULATION_SETTINGS,
-        ...(parsed.simulation || {}),
-      },
-      notifications: {
-        ...DEFAULT_NOTIFICATION_PREFERENCES,
-        ...(parsed.notifications || {}),
-      },
-      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
-    };
+    return normalizeStoredSettings(parsed);
   } catch (_e) {
     return DEFAULT_APPLICATION_SETTINGS;
   }
@@ -310,6 +368,17 @@ export function validateImportPayload(jsonString: string): ImportValidationResul
     };
   }
 
+  const payloadBytes = typeof TextEncoder !== 'undefined'
+    ? new TextEncoder().encode(jsonString).byteLength
+    : jsonString.length * 2;
+  if (payloadBytes > MAX_BACKUP_IMPORT_BYTES) {
+    return {
+      isValid: false,
+      errors: [`Import rejected: Backup exceeds the ${MAX_BACKUP_IMPORT_BYTES / (1024 * 1024)} MB size limit.`],
+      warnings: [],
+    };
+  }
+
   // Guard against executable content or script injection
   if (/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi.test(jsonString)) {
     return {
@@ -396,7 +465,18 @@ export function validateImportPayload(jsonString: string): ImportValidationResul
         ])) {
       return false;
     }
-    return value.general.theme === undefined || typeof value.general.theme === 'string';
+    return (
+      ['YYYY-MM-DD', 'MM/DD/YYYY', 'DD/MM/YYYY'].includes(value.general.dateFormat) &&
+      ['12-hour', '24-hour'].includes(value.general.timeFormat) &&
+      isValidTimeZone(value.general.timeZone) &&
+      ['soc-overview', 'security-alerts', 'event-explorer', 'threat-intel', 'detection-rules', 'mitre-attack', 'incident-response', 'incident-reports', 'data-sources', 'settings'].includes(value.general.defaultLandingPage) &&
+      ['comfortable', 'compact'].includes(value.general.tableDensity) &&
+      (value.general.theme === undefined || ['dark', 'light', 'system'].includes(value.general.theme)) &&
+      ['1h', '6h', '12h', '24h'].includes(value.dashboard.defaultTimeRange) &&
+      ['manual', 'burst'].includes(value.simulation.generationRateMode) &&
+      ['balanced', 'high-critical', 'low-info'].includes(value.simulation.severityDistribution) &&
+      [5, 10, 25, 50].includes(value.simulation.defaultBatchSize)
+    );
   };
 
   const categoriesFound = {
@@ -533,6 +613,11 @@ export function validateImportPayload(jsonString: string): ImportValidationResul
     const invalidIndex = parsed[key].findIndex((item: unknown) => !recordIsValid(key, item));
     if (invalidIndex >= 0) {
       errors.push(label + ' contains an invalid record at index ' + invalidIndex + '.');
+      return 0;
+    }
+    const ids = parsed[key].map((item: Record<string, any>) => item.id);
+    if (new Set(ids).size !== ids.length) {
+      errors.push(label + ' contains duplicate record IDs.');
       return 0;
     }
     return parsed[key].length;
