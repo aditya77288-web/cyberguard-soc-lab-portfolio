@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Activity, AlertTriangle, CheckCircle2, CircleOff, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react';
+import { Activity, AlertTriangle, CheckCircle2, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react';
 
 type LiveAlert = {
   id: string;
