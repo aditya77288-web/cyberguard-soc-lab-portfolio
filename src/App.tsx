@@ -109,6 +109,7 @@ const SettingsPage = lazy(() =>
 );
 import { ResetScopeType } from './components/settings/ResetConfirmationModal';
 import { ModulePlaceholder } from './components/placeholders/ModulePlaceholder';
+import { LiveSocConsole } from './components/live/LiveSocConsole';
 
 export default function App() {
   // Managed application settings with versioned localStorage persistence
@@ -149,6 +150,7 @@ export default function App() {
     return initial.general.defaultLandingPage || 'soc-overview';
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [dataMode, setDataMode] = useState<'simulation' | 'live'>('simulation');
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Managed events with safe local storage persistence & fallback
@@ -430,6 +432,8 @@ export default function App() {
         isSimulationActive={settings.simulation.simulationEnabled}
         theme={theme}
         onToggleTheme={handleToggleTheme}
+        dataMode={dataMode}
+        onDataModeChange={setDataMode}
       />
 
       <div className="flex flex-1 overflow-hidden">
@@ -446,6 +450,9 @@ export default function App() {
           className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 focus:outline-none"
           tabIndex={-1}
         >
+          {dataMode === 'live' ? (
+            <LiveSocConsole />
+          ) : (
           <Suspense
             fallback={
               <div
@@ -605,6 +612,7 @@ export default function App() {
             />
           )}
           </Suspense>
+          )}
         </main>
       </div>
     </div>
