@@ -6,7 +6,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4.3-38B2AC.svg)](https://tailwindcss.com)
 [![Vite](https://img.shields.io/badge/Vite-8.3-646CFF.svg)](https://vitejs.dev)
 [![Bun](https://img.shields.io/badge/Bun-1.4-FBF0DF.svg?logo=bun&logoColor=black)](https://bun.sh)
-[![Unit Tests](https://img.shields.io/badge/tests-111%20passed-emerald.svg)](src/utils)
+[![Unit Tests](https://img.shields.io/badge/tests-110%20passed-emerald.svg)](src/utils)
 [![License](https://img.shields.io/badge/license-MIT-slate.svg)](LICENSE)
 
 > **An educational SOC dashboard simulation featuring security alert triage, event exploration, threat intelligence, Sigma detection rules, MITRE ATT&CK mapping, incident response, and reporting.**
@@ -392,7 +392,7 @@ npm test
 
 The test command (`tsx --test src/utils/*.test.ts`) runs 110 automated tests using Node.js's native test runner (`node:test` and `node:assert/strict`) to cover pure business logic, metric calculations, filtering, and storage operations:
 
-* **111 Unit Tests Across 10 Domain Test Files**:
+* **110 Unit Tests Across 10 Domain Test Files**:
   - `alerts.test.ts`: Triage lifecycle transitions, priority calculation, filtering, case note appending.
   - `dataSources.test.ts`: Collector status assessment, simulated connection checks, ingestion pipeline.
   - `detectionEngine.test.ts`: Sigma rule condition parser, operator evaluation, safe execution guarantees.
