@@ -382,5 +382,4 @@ test('seeded incident relationships reference matching records and consistent ho
   assert.match(powershellEvent.details.rawPayloadSnippet ?? '', /Sysmon Event ID 1/);
   assert.match(powershellEvent.details.commandLine ?? '', /powershell\.exe.*-enc/i);
   assert.equal(powershellEvent.details.sha256, undefined);
-  }
 });
