@@ -17,6 +17,9 @@ import {
   VALID_INCIDENT_TRANSITIONS,
 } from './incidents';
 import { MOCK_SECURITY_INCIDENTS } from '../data/mockIncidentsData';
+import { MOCK_SECURITY_ALERTS, MOCK_SECURITY_EVENTS, MOCK_THREAT_INDICATORS } from '../data/mockSocData';
+import { MOCK_DETECTION_RULES } from '../data/mockDetectionRules';
+import { MOCK_ATTACK_TECHNIQUES } from '../data/mockMitreData';
 import { SecurityAlert, SecurityIncident } from '../types/soc';
 
 test('isValidIncidentTransition enforces documented lifecycle state machine', () => {
@@ -324,4 +327,51 @@ test('loadStoredIncidents returns fallback when storage is empty or malformed', 
   const result = loadStoredIncidents(fallback);
   assert.equal(result, fallback);
   assert.equal(result.length, 4);
+});
+
+test('seeded incident relationships reference matching records and consistent hosts', () => {
+  const alerts = new Map(MOCK_SECURITY_ALERTS.map((item) => [item.id, item]));
+  const events = new Map(MOCK_SECURITY_EVENTS.map((item) => [item.id, item]));
+  const indicators = new Map(MOCK_THREAT_INDICATORS.map((item) => [item.id, item]));
+  const rules = new Set(MOCK_DETECTION_RULES.map((item) => item.id));
+  const techniques = new Set(MOCK_ATTACK_TECHNIQUES.map((item) => item.id));
+
+  for (const incident of MOCK_SECURITY_INCIDENTS) {
+    const linkedAlerts = incident.relatedAlertIds.map((id) => {
+      assert.ok(alerts.has(id), `Missing alert ${id} for incident ${incident.id}`);
+      return alerts.get(id)!;
+    });
+    const linkedEvents = incident.relatedEventIds.map((id) => {
+      assert.ok(events.has(id), `Missing event ${id} for incident ${incident.id}`);
+      return events.get(id)!;
+    });
+
+    for (const id of incident.relatedIndicatorIds) {
+      assert.ok(indicators.has(id), `Missing indicator ${id} for incident ${incident.id}`);
+      const indicator = indicators.get(id)!;
+      assert.ok(
+        indicator.associatedAlertIds.some((alertId) => incident.relatedAlertIds.includes(alertId)) ||
+          indicator.associatedEventIds.some((eventId) => incident.relatedEventIds.includes(eventId)),
+        `Indicator ${id} is not correlated with incident ${incident.id}`,
+      );
+    }
+    for (const id of incident.relatedDetectionRuleIds) {
+      assert.ok(rules.has(id), `Missing detection rule ${id} for incident ${incident.id}`);
+    }
+    for (const id of incident.relatedMitreTechniqueIds) {
+      assert.ok(techniques.has(id), `Missing ATT&CK technique ${id} for incident ${incident.id}`);
+    }
+
+    for (const alert of linkedAlerts) {
+      assert.equal(alert.affectedHost, incident.affectedHost, `Host mismatch for alert ${alert.id}`);
+      for (const eventId of alert.relatedEventIds) {
+        if (incident.relatedEventIds.length > 0) {
+          assert.ok(incident.relatedEventIds.includes(eventId), `Incident ${incident.id} omits alert event ${eventId}`);
+        }
+      }
+    }
+    for (const event of linkedEvents) {
+      assert.equal(event.host, incident.affectedHost, `Host mismatch for event ${event.id}`);
+    }
+  }
 });
