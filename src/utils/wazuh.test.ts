@@ -30,12 +30,17 @@ test('Wazuh config validates index and timeout', () => {
   assert.throws(() => loadWazuhConfig({ ...validEnv, WAZUH_ALERT_INDEX: 'wazuh-alerts-*/_search' }), /unsupported characters/);
   assert.throws(() => loadWazuhConfig({ ...validEnv, WAZUH_ALERT_INDEX: 'wazuh-..alerts' }), /unsupported characters/);
   assert.throws(() => loadWazuhConfig({ ...validEnv, WAZUH_TIMEOUT_MS: '50' }), /between 1000 and 30000/);
+  assert.throws(() => loadWazuhConfig({ ...validEnv, WAZUH_TIMEOUT_MS: '0x1000' }), /between 1000 and 30000/);
+  assert.throws(() => loadWazuhConfig({ ...validEnv, WAZUH_TIMEOUT_MS: ' 5000 ' }), /between 1000 and 30000/);
+  assert.throws(() => loadWazuhConfig({ ...validEnv, WAZUH_INDEXER_URL: 'not-a-url' }), /valid HTTPS origin/);
 });
 
-test('alerts are normalized and page size is capped', async () => {
+test('alerts are normalized, page size is capped, redirects refused, and full_log excluded from query', async () => {
   const config = loadWazuhConfig(validEnv)!;
   let requestBody: Record<string, unknown> | undefined;
+  let requestInit: RequestInit | undefined;
   const fetcher: FetchLike = async (_input, init) => {
+    requestInit = init;
     requestBody = JSON.parse(String(init?.body));
     return new Response(JSON.stringify({
       hits: {
@@ -54,7 +59,9 @@ test('alerts are normalized and page size is capped', async () => {
     }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
   const page = await new WazuhIndexerClient(config, fetcher).getAlerts({ limit: 999 });
+  assert.equal(requestInit?.redirect, 'error');
   assert.equal(requestBody?.size, 100);
+  assert.deepEqual(requestBody?._source, { excludes: ['full_log'] });
   assert.equal(page.total, 1);
   assert.equal(page.records[0].source, 'wazuh');
   assert.equal(page.records[0].agentName, 'lab-windows');

@@ -66,6 +66,7 @@ import {
   formatSocTimestamp,
   exportApplicationData,
   downloadBackupFile,
+  MAX_IMPORT_PAYLOAD_CHARACTERS,
   validateImportPayload,
   calculateStorageSystemInfo,
 } from '../../utils/settings';
@@ -245,17 +246,47 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setImportFileName(file.name);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      const result = validateImportPayload(content);
-      setImportValidationResult(result);
-      setIsImportModalOpen(true);
-      // Reset input value so same file can be picked again if needed
+    const resetInput = () => {
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
+    };
+
+    setImportFileName(file.name);
+    if (file.size > MAX_IMPORT_PAYLOAD_CHARACTERS) {
+      setImportValidationResult({
+        isValid: false,
+        errors: ['Import rejected: File exceeds the 5 MiB safety limit before reading into memory.'],
+        warnings: [],
+      });
+      setIsImportModalOpen(true);
+      resetInput();
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result;
+      if (typeof content !== 'string') {
+        setImportValidationResult({
+          isValid: false,
+          errors: ['Import rejected: Could not read file contents as UTF-8 text.'],
+          warnings: [],
+        });
+      } else {
+        setImportValidationResult(validateImportPayload(content));
+      }
+      setIsImportModalOpen(true);
+      resetInput();
+    };
+    reader.onerror = () => {
+      setImportValidationResult({
+        isValid: false,
+        errors: ['Import rejected: Failed to read the selected backup file.'],
+        warnings: [],
+      });
+      setIsImportModalOpen(true);
+      resetInput();
     };
     reader.readAsText(file);
   };

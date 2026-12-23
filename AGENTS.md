@@ -57,15 +57,16 @@ The application has **two strictly separated modes**:
   - Require a server-configured `WAZUH_API_ACCESS_TOKEN` of at least 32 characters; fail closed (`503`) when disabled.
   - Validate bearer tokens using UTF-8 byte-length equality followed by `crypto.timingSafeEqual` (prevents `RangeError` on multi-byte input).
   - Strictly validate query parameters (`limit` single base-10 integer 1–100; no duplicate `from`/`to`/`limit`; valid ISO timestamps with `from <= to`).
-  - Keep `WAZUH_INDEXER_URL` HTTPS-only with no embedded credentials/path/query/fragment; keep TLS verification enabled.
-  - Reject path-traversal sequences (`..`) and unsupported characters in `WAZUH_ALERT_INDEX`.
-  - Strip `fullLog` / `full_log` from public API responses until a reviewed redaction policy exists.
+  - Keep `WAZUH_INDEXER_URL` HTTPS-only with no embedded credentials/path/query/fragment; keep TLS verification enabled and enforce `redirect: 'error'` so Basic Auth headers are never forwarded across redirects.
+  - Reject path-traversal sequences (`..`) and unsupported characters in `WAZUH_ALERT_INDEX`; require strict base-10 integers for `WAZUH_TIMEOUT_MS` (`1000`–`30000`).
+  - Exclude `full_log` at the indexer query layer (`_source: { excludes: ['full_log'] }`) **and** strip `fullLog` / `full_log` before returning public API responses until a reviewed redaction policy exists.
   - Always send `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer` on API responses (including errors).
   - Sanitize upstream errors; never leak credentials, upstream bodies, or stack traces.
 - **Client-side safety:**
-  - Preserve CSV formula-injection neutralization in `src/utils/events.ts`.
+  - Preserve CSV formula-injection neutralization (including leading whitespace/newline before formula chars) in `src/utils/events.ts`.
   - Preserve indicator defanging in `src/utils/threatIntel.ts`.
-  - Preserve backup payload size bounds and record schema validation in `src/utils/settings.ts`.
+  - Preserve pre-read 5 MiB file-size guard in `SettingsPage.tsx`, payload size bounds, prototype-pollution key rejection, nesting depth limit (20), and record schema validation in `src/utils/settings.ts`.
+  - Keep `AbortController` request cancellation and runtime payload type guards in `src/components/live/LiveSocConsole.tsx`.
 - **Prohibited actions:**
   - No endpoint isolation, process termination, firewall modification, credential revocation, or destructive incident-response actions.
 
