@@ -12,7 +12,7 @@ Demonstrate how a SOC analyst can move from a high-priority alert to event valid
 | Alert | `ALT-2026-101` — Critical, escalated |
 | Event | `EVT-90412` — Sysmon process-creation fixture |
 | Host | `lab-workstation-01` |
-| User | `LAB\\alice.admin` |
+| User | `LAB\alice.admin` |
 | Detection rule | `SIG-2026-010` |
 | ATT&CK technique | [T1059.001 — PowerShell](https://attack.mitre.org/techniques/T1059/001/) |
 | Incident state | Investigating |
@@ -22,7 +22,7 @@ Demonstrate how a SOC analyst can move from a high-priority alert to event valid
 
 Open **Security Alerts** and locate `ALT-2026-101`.
 
-The seeded alert is marked Critical and Escalated. It identifies `lab-workstation-01`, the account `LAB\\alice.admin`, and a suspicious encoded PowerShell command using a WebClient download pattern.
+The seeded alert is marked Critical and Escalated. It identifies `lab-workstation-01`, the account `LAB\alice.admin`, and a suspicious encoded PowerShell command using a WebClient download pattern.
 
 **Analyst interpretation:** encoded PowerShell and hidden-window execution are suspicious behaviours, but they are not sufficient by themselves to prove compromise. Establish process ancestry, command-line context, user activity, change approvals, script content, and corroborating network or endpoint records.
 
@@ -35,7 +35,7 @@ The synthetic event records:
 - Source: Sysmon, process-creation event (Event ID 1 in the demonstration payload).
 - Process: `powershell.exe`.
 - Command-line indicators: `-NoP`, `-NonI`, `-W Hidden`, and `-Enc`.
-- User: `LAB\\alice.admin`.
+- User: `LAB\alice.admin`.
 - Host: `lab-workstation-01`.
 - Network context: TCP destination port 443.
 
