@@ -374,4 +374,13 @@ test('seeded incident relationships reference matching records and consistent ho
       assert.equal(event.host, incident.affectedHost, `Host mismatch for event ${event.id}`);
     }
   }
+
+  const powershellIncident = MOCK_SECURITY_INCIDENTS.find((item) => item.id === 'INC-2026-089')!;
+  const powershellEvent = events.get('EVT-90412')!;
+  assert.ok(powershellIncident.relatedEventIds.includes(powershellEvent.id));
+  assert.equal(powershellEvent.sourceSystem, 'Sysmon');
+  assert.match(powershellEvent.details.rawPayloadSnippet ?? '', /Sysmon Event ID 1/);
+  assert.match(powershellEvent.details.commandLine ?? '', /powershell\.exe.*-enc/i);
+  assert.equal(powershellEvent.details.sha256, undefined);
+  }
 });
