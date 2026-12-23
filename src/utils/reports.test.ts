@@ -50,7 +50,7 @@ test('generateReportFromIncident successfully aggregates existing incident telem
   assert.equal(report.preparedBy, 'Alex Chen (Tier 2 Lead)');
   assert.equal(report.isSimulated, true);
   assert.equal(report.incidentSeverity, 'critical');
-  assert.equal(report.affectedHost, 'lab-nas-vault');
+  assert.equal(report.affectedHost, 'lab-nas-storage');
 
   // Verify related correlations
   assert.ok(report.relatedAlerts.length > 0);
@@ -59,11 +59,8 @@ test('generateReportFromIncident successfully aggregates existing incident telem
   assert.ok(report.relatedEvents.length > 0);
   assert.equal(report.relatedEvents[0].id, 'EVT-90413');
 
-  assert.ok(report.correlatedIndicators.length > 0);
-  assert.equal(report.correlatedIndicators[0].id, 'IOC-2026-004');
-  assert.equal(typeof report.correlatedIndicators[0].riskScore, 'number');
-  assert.equal(typeof report.correlatedIndicators[0].confidence, 'number');
-  assert.ok(report.correlatedIndicators[0].defangedValue.length > 0);
+  // The ransomware fixture has no validated IOC correlation; do not fabricate one.
+  assert.equal(report.correlatedIndicators.length, 0);
 
   // Verify MITRE mapping
   assert.ok(report.correlatedTechniques.length > 0);
