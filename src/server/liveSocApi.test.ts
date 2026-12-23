@@ -76,3 +76,25 @@ test('live alerts endpoint validates page size before querying Wazuh', async () 
   );
   assert.equal(response.status, 400);
 });
+
+test('Vercel Node handler adapts request headers and returns protected API responses', async () => {
+  const { handleVercelLiveSoc } = await import('./vercelLiveSocHandler');
+  const headers = new Map<string, string>();
+  let responseBody = '';
+  const response = {
+    statusCode: 0,
+    setHeader(name: string, value: string) { headers.set(name.toLowerCase(), value); },
+    end(body?: string) { responseBody = body || ''; },
+  };
+  await handleVercelLiveSoc({
+    method: 'GET',
+    url: '/api/live-soc/status',
+    headers: {
+      host: 'example.test',
+      authorization: `Bearer ${token}`,
+    },
+  }, response, 'status');
+  assert.equal(response.statusCode, 503);
+  assert.match(responseBody, /not enabled/);
+  assert.equal(headers.get('cache-control'), 'no-store, private');
+});
