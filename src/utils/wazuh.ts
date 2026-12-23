@@ -63,7 +63,7 @@ export function loadWazuhConfig(
   }
 
   const alertIndex = env.WAZUH_ALERT_INDEX?.trim() || 'wazuh-alerts-*';
-  if (!INDEX_PATTERN.test(alertIndex)) {
+  if (!INDEX_PATTERN.test(alertIndex) || alertIndex.includes('..')) {
     throw new Error('WAZUH_ALERT_INDEX contains unsupported characters.');
   }
 
@@ -171,9 +171,17 @@ export class WazuhIndexerClient {
     }
   }
 
+  private async parseJson(response: Response): Promise<unknown> {
+    try {
+      return await response.json();
+    } catch {
+      throw new WazuhUnavailableError('Wazuh returned an invalid JSON response.');
+    }
+  }
+
   async checkConnection(): Promise<{ connected: true; checkedAt: string }> {
     const response = await this.request('/');
-    await response.json();
+    await this.parseJson(response);
     return { connected: true, checkedAt: new Date().toISOString() };
   }
 
@@ -213,7 +221,7 @@ export class WazuhIndexerClient {
       }
     );
 
-    const payload = asRecord(await response.json());
+    const payload = asRecord(await this.parseJson(response));
     const hits = asRecord(payload.hits);
     const hitList = Array.isArray(hits.hits) ? hits.hits : [];
     const records = hitList.map(normalizeAlert).filter((item): item is WazuhAlert => item !== null);

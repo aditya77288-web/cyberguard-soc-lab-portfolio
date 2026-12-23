@@ -29,7 +29,8 @@ The application does not implement a production SIEM backend, user authenticatio
 3. **Backup file to application state:** a user-selected JSON backup passes through JSON parsing, metadata/schema checks, and record-shape validation before import.
 4. **Application state to CSV file:** event fields are converted to CSV cells and downloaded locally.
 5. **Application state to report:** incident references are used to correlate alerts, events, indicators, detection rules, and ATT&CK techniques.
-6. **External systems:** no live threat-intelligence provider or production security sensor is configured as part of this client-side application.
+6. **Live SOC API boundary (opt-in):** When enabled, the analyst enters a runtime bearer token in `LiveSocConsole` (memory only) to query same-origin Vercel Node.js functions (`/api/live-soc/status`, `/api/live-soc/alerts`). Those functions authenticate the token, validate parameters, and query the configured Wazuh Indexer over HTTPS using server-side read-only credentials. Raw `full_log` is stripped before responding.
+7. **External systems:** Simulation Mode uses no external feeds or sensors. Live SOC Mode connects solely to the server-configured Wazuh Indexer when explicitly enabled.
 
 ## 4. Threat scenarios and controls
 
@@ -44,7 +45,9 @@ The application does not implement a production SIEM backend, user authenticatio
 | Incorrect incident evidence or relationships | Seeded incident references are checked against alert, event, IOC, rule, and ATT&CK fixtures by regression tests. | Synthetic fixture quality still requires review when new records are added. |
 | Misleading response-action claims | The UI and documentation state that response playbooks are simulated and do not isolate hosts or change firewalls. | Keep this disclosure visible in screenshots, demos, and portfolio descriptions. |
 | Browser storage is read or modified by same-origin script | Data is stored only under CyberGuard-specific localStorage keys; reset operations are scoped to those keys. | localStorage is not a secret store. Any successful same-origin script injection can generally access it. Do not store real credentials, production logs, or sensitive personal data. |
-| User mistakes synthetic data for live monitoring | Simulation labels and repository disclosures identify the data and actions as synthetic. | Repeat the disclosure in every external portfolio summary and live demo. |
+| User mistakes synthetic data for live monitoring | Simulation labels and repository disclosures identify the data and actions as synthetic. Live mode uses a separate UI and header/sidebar state and never renders fixtures. | Repeat the disclosure in every external portfolio summary and live demo. |
+| Unauthorized Live SOC API access or token DoS | Routes require a 32+ character `WAZUH_API_ACCESS_TOKEN`, fail closed (`503`) when unset, compare UTF-8 byte lengths before `timingSafeEqual`, enforce `GET`-only (`Allow: GET`), and keep tokens in memory only. | Shared bearer tokens are not full user identity/SSO; keep Live SOC disabled on public deployments unless access is restricted. |
+| Upstream error leakage or PII exposure from Wazuh | Server adapter enforces HTTPS-only origin, rejects `..`/unsafe index characters, strictly validates query params, sanitizes upstream/non-JSON/timeout errors, strips `full_log`, and sets `no-store, private`, `nosniff`, and `no-referrer` headers. | Define an explicit redaction policy before ever exposing raw log fields. |
 
 ## 5. Security-relevant implementation evidence
 
@@ -56,7 +59,10 @@ The following implementation areas support the controls above:
 - `src/utils/detectionEngine.ts`: deterministic local rule evaluation and safe handling of unsupported rule conditions.
 - `src/utils/incidents.ts` and `src/utils/reports.ts`: incident lifecycle and report correlation logic.
 - `src/utils/incidents.test.ts`: regression checks for seeded incident cross-record references and host consistency.
-- `.github/workflows/ci.yml`: automated tests, TypeScript checking, and production build.
+- `src/utils/wazuh.ts`: HTTPS-only Wazuh Indexer client, strict index/timeout/time-range validation, sanitized upstream/non-JSON/timeout error handling.
+- `src/server/liveSocApi.ts` and `src/server/vercelLiveSocHandler.ts`: fail-closed bearer authentication (`timingSafeEqual` with UTF-8 byte-length check), `GET`-only enforcement, strict query-parameter validation, `fullLog` stripping, and defensive Vercel Node.js request/header parsing.
+- `src/components/live/LiveSocConsole.tsx`: memory-only token handling, safe non-JSON error parsing, and zero fallback to simulation fixtures.
+- `.github/workflows/ci.yml`: automated secret-hygiene check, tests, TypeScript checking, and production build via `bun run check`.
 
 ## 6. Recommended controls before any production expansion
 

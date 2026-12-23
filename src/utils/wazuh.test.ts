@@ -28,6 +28,7 @@ test('Wazuh config rejects HTTP and URL credentials', () => {
 
 test('Wazuh config validates index and timeout', () => {
   assert.throws(() => loadWazuhConfig({ ...validEnv, WAZUH_ALERT_INDEX: 'wazuh-alerts-*/_search' }), /unsupported characters/);
+  assert.throws(() => loadWazuhConfig({ ...validEnv, WAZUH_ALERT_INDEX: 'wazuh-..alerts' }), /unsupported characters/);
   assert.throws(() => loadWazuhConfig({ ...validEnv, WAZUH_TIMEOUT_MS: '50' }), /between 1000 and 30000/);
 });
 
@@ -82,4 +83,31 @@ test('invalid time ranges are rejected before network access', async () => {
     /Invalid from timestamp/
   );
   assert.equal(called, false);
+});
+
+test('non-JSON upstream responses and timeouts map to sanitized WazuhUnavailableError', async () => {
+  const config = loadWazuhConfig(validEnv)!;
+  const htmlFetcher: FetchLike = async () =>
+    new Response('<html>502 Bad Gateway</html>', {
+      status: 200,
+      headers: { 'Content-Type': 'text/html' },
+    });
+  await assert.rejects(
+    () => new WazuhIndexerClient(config, htmlFetcher).checkConnection(),
+    (error: unknown) => error instanceof WazuhUnavailableError && /invalid JSON/.test(error.message)
+  );
+  await assert.rejects(
+    () => new WazuhIndexerClient(config, htmlFetcher).getAlerts(),
+    (error: unknown) => error instanceof WazuhUnavailableError && /invalid JSON/.test(error.message)
+  );
+
+  const timeoutFetcher: FetchLike = async () => {
+    const err = new Error('aborted');
+    err.name = 'AbortError';
+    throw err;
+  };
+  await assert.rejects(
+    () => new WazuhIndexerClient(config, timeoutFetcher).checkConnection(),
+    (error: unknown) => error instanceof WazuhUnavailableError && /timed out/.test(error.message)
+  );
 });

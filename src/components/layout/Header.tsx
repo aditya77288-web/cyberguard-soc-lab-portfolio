@@ -102,12 +102,14 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
 
         <div className="min-w-0">
-          <p className="workbench-eyebrow hidden sm:block">CYBERGUARD / TRAINING RANGE</p>
+          <p className="workbench-eyebrow hidden sm:block">
+            {dataMode === 'live' ? 'CYBERGUARD / LIVE SOC' : 'CYBERGUARD / TRAINING RANGE'}
+          </p>
           <h1 className="truncate text-base font-semibold tracking-tight text-[#1C241F] dark:text-white sm:text-lg">
-            {meta.title}
+            {dataMode === 'live' ? 'Wazuh Live SOC' : meta.title}
           </h1>
           <p className="hidden text-[11px] text-[#58635A] dark:text-[#A8B09F] sm:block">
-            {meta.subtitle}
+            {dataMode === 'live' ? 'Read-only Wazuh Indexer telemetry' : meta.subtitle}
           </p>
         </div>
       </div>
