@@ -17,6 +17,9 @@ import {
   VALID_INCIDENT_TRANSITIONS,
 } from './incidents';
 import { MOCK_SECURITY_INCIDENTS } from '../data/mockIncidentsData';
+import { MOCK_SECURITY_ALERTS, MOCK_SECURITY_EVENTS, MOCK_THREAT_INDICATORS } from '../data/mockSocData';
+import { MOCK_DETECTION_RULES } from '../data/mockDetectionRules';
+import { MOCK_ATTACK_TECHNIQUES } from '../data/mockMitreData';
 import { SecurityAlert, SecurityIncident } from '../types/soc';
 
 test('isValidIncidentTransition enforces documented lifecycle state machine', () => {
@@ -327,10 +330,6 @@ test('loadStoredIncidents returns fallback when storage is empty or malformed', 
 });
 
 test('seeded incident relationships reference matching records and consistent hosts', () => {
-  const { MOCK_SECURITY_ALERTS, MOCK_SECURITY_EVENTS, MOCK_THREAT_INDICATORS } = require('../data/mockSocData');
-  const { MOCK_DETECTION_RULES } = require('../data/mockDetectionRules');
-  const { MOCK_ATTACK_TECHNIQUES } = require('../data/mockMitreData');
-
   const alerts = new Map(MOCK_SECURITY_ALERTS.map((item) => [item.id, item]));
   const events = new Map(MOCK_SECURITY_EVENTS.map((item) => [item.id, item]));
   const indicators = new Map(MOCK_THREAT_INDICATORS.map((item) => [item.id, item]));
