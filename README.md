@@ -72,7 +72,7 @@ The editable Mermaid source is available at [docs/soc-lab-architecture.mmd](docs
 
 ---
 
-\n\n## Analyst Walkthrough\n\nFollow the reproducible synthetic PowerShell investigation in [docs/ANALYST-WALKTHROUGH.md](docs/ANALYST-WALKTHROUGH.md), including alert triage, event evidence, detection logic, ATT&CK mapping, and simulated response boundaries.\n\n## The 10 Core Modules
+\n\n## Analyst Walkthrough\n\nFollow the reproducible synthetic PowerShell investigation in [docs/ANALYST-WALKTHROUGH.md](docs/ANALYST-WALKTHROUGH.md), including alert triage, event evidence, detection logic, ATT&CK mapping, and simulated response boundaries.\n\nReview the application's assets, trust boundaries, threats, mitigations, and residual risks in [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).\n\n## The 10 Core Modules
 
 CyberGuard SOC Lab comprises 10 integrated educational SOC modules:
 

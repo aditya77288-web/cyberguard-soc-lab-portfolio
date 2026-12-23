@@ -28,6 +28,9 @@ import {
 
 export const SETTINGS_STORAGE_KEY = 'cyberguard_soc_settings_v1';
 
+// Bound JSON parsing work and memory use when importing user-supplied backups.
+export const MAX_IMPORT_PAYLOAD_CHARACTERS = 5 * 1024 * 1024;
+
 export const ALL_SOC_STORAGE_KEYS = [
   'cyberguard_soc_settings_v1',
   'cyberguard_soc_alerts_v2',
@@ -279,6 +282,14 @@ export function validateImportPayload(jsonString: string): ImportValidationResul
     return {
       isValid: false,
       errors: ['Import payload is empty or not a valid string.'],
+      warnings: [],
+    };
+  }
+
+  if (jsonString.length > MAX_IMPORT_PAYLOAD_CHARACTERS) {
+    return {
+      isValid: false,
+      errors: ['Import rejected: Payload exceeds the 5 Mi-character safety limit.'],
       warnings: [],
     };
   }
