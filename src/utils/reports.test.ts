@@ -50,7 +50,7 @@ test('generateReportFromIncident successfully aggregates existing incident telem
   assert.equal(report.preparedBy, 'Alex Chen (Tier 2 Lead)');
   assert.equal(report.isSimulated, true);
   assert.equal(report.incidentSeverity, 'critical');
-  assert.equal(report.affectedHost, 'lab-nas-vault');
+  assert.equal(report.affectedHost, 'lab-nas-storage');
 
   // Verify related correlations
   assert.ok(report.relatedAlerts.length > 0);
