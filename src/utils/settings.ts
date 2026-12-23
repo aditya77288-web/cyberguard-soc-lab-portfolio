@@ -322,6 +322,35 @@ export function validateImportPayload(jsonString: string): ImportValidationResul
     };
   }
 
+  const unsafeKeys = new Set(['__proto__', 'constructor', 'prototype']);
+  const hasUnsafeKeyOrExcessiveDepth = (value: unknown, depth = 0): string | null => {
+    if (depth > 20) return 'Backup exceeds maximum nesting depth (20).';
+    if (!value || typeof value !== 'object') return null;
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const error = hasUnsafeKeyOrExcessiveDepth(item, depth + 1);
+        if (error) return error;
+      }
+      return null;
+    }
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      if (unsafeKeys.has(key)) {
+        return `Import rejected: Payload contains prohibited property "${key}".`;
+      }
+      const error = hasUnsafeKeyOrExcessiveDepth((value as Record<string, unknown>)[key], depth + 1);
+      if (error) return error;
+    }
+    return null;
+  };
+  const structuralError = hasUnsafeKeyOrExcessiveDepth(parsed);
+  if (structuralError) {
+    return {
+      isValid: false,
+      errors: [structuralError],
+      warnings: [],
+    };
+  }
+
   const errors: string[] = [];
   const warnings: string[] = [];
 

@@ -49,3 +49,44 @@ Before connecting a real Wazuh Cloud trial, configure the server environment var
 ## Security limitation
 
 A bearer token entered by a user can be extracted from that user's browser session and is not a substitute for a proper user identity system. Use this only for a controlled academic demo with a private token, restrict who receives it, and rotate it after the trial. For a public portfolio, keep Live SOC disabled unless access is protected appropriately.
+
+## Recommended SPA security headers (`vercel.json`)
+
+The API routes already emit `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`. For the static SPA shell (`/`), consider adding a `vercel.json` after review and deployment approval:
+
+```json
+{
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    }
+  ]
+}
+```
+
+## Troubleshooting
+
+| Symptom | Likely Cause | Fix |
+|---|---|---|
+| `500 ERR_MODULE_NOT_FOUND` on Vercel | Relative server import missing `.js` extension under `"type": "module"` | Ensure all imports reachable from `api/` use explicit `.js` extensions (fixed in PR #15). |
+| `503 Live SOC API is not enabled on this deployment.` | `WAZUH_API_ACCESS_TOKEN` is unset or shorter than 32 characters | Set a 32+ character random token in Vercel **Environment Variables** (never `VITE_`-prefixed) and redeploy. |
+| `401 Unauthorized.` | Supplied runtime token does not match `WAZUH_API_ACCESS_TOKEN` | Re-enter the exact token for that deployment environment. |
+| `200` with `configured: false, connected: false` | `WAZUH_INDEXER_URL`, `WAZUH_INDEXER_USERNAME`, or `WAZUH_INDEXER_PASSWORD` are unset | Configure all three read-only Wazuh Indexer variables together on the server. |
+| `503 Wazuh configuration is invalid.` | Non-HTTPS URL, embedded path/credentials, `..` in `WAZUH_ALERT_INDEX`, or invalid `WAZUH_TIMEOUT_MS` | Use an exact `https://host:port` origin, safe index pattern, and base-10 integer timeout (`1000`–`30000`). |
+| `503 Wazuh authentication or authorization failed.` | Indexer rejected Basic Auth or user lacks read permission on alert index | Verify the read-only Wazuh Indexer account and role mapping for `WAZUH_ALERT_INDEX`. |
+| `503 Wazuh request timed out.` / `Could not connect to Wazuh.` | Network firewall, DNS, TLS certificate issue, or redirect returned by proxy | Confirm outbound HTTPS connectivity, valid TLS cert (no self-signed bypass), and no HTTP redirects (`redirect: 'error'`). |
+| `400` on `/api/live-soc/alerts` | Non-integer/hex/duplicate `limit`, duplicate `from`/`to`, or `from > to` | Use a single base-10 `limit` (`1`–`100`) and valid ISO timestamps with `from <= to`. |
+
+## Live Wazuh Verification Checklist (once credentials are configured)
+
+1. Confirm the Wazuh agent is active and ingesting events (e.g., benign `whoami.exe` Sysmon Event ID 1).
+2. Set the six server-side environment variables in Vercel (Preview first, then Production if approved).
+3. Open **Live** mode, enter the runtime token, and verify `API configured: Yes` and `Indexer status: Connected`.
+4. Confirm real Wazuh alerts appear with `SOURCE / WAZUH` and no `full_log` field is present in the API JSON.
+5. Disconnect or temporarily invalidate credentials and confirm the console shows an unavailable/error state with **zero** mock fallback.

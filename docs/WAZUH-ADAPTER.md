@@ -21,10 +21,19 @@ When no Wazuh variables are set, the adapter reports an unconfigured state by re
 
 `WazuhIndexerClient.getAlerts({ from, to, limit })` searches the configured alert index and returns normalized records. Page size is clamped to 1–100. Timestamps are validated and normalized to UTC ISO 8601. Missing source fields remain null. Upstream errors are sanitized and credentials are never included in returned records.
 
+## Implementation notes
+
+- `loadWazuhConfig()` validates HTTPS-only origin URLs (no embedded credentials, path, query, or fragment), rejects `..` and unsafe characters in `WAZUH_ALERT_INDEX`, and requires strict base-10 integer values for `WAZUH_TIMEOUT_MS` (`1000`–`30000`).
+- `WazuhIndexerClient.request()` sets `redirect: 'error'` so Basic Auth headers are never forwarded across redirects.
+- `WazuhIndexerClient.getAlerts()` requests `_source: { excludes: ['full_log'] }` so raw log lines are excluded at the indexer query layer before crossing the network.
+- Malformed/non-JSON upstream responses, HTTP errors, and timeouts throw sanitized `WazuhUnavailableError` instances.
+
 ## Current boundary
 
-This is the read-only data-access layer, not yet an HTTP route or a connected dashboard mode. Do not expose this client or its credentials in browser code. The next step is to mount authenticated backend routes and connect a Live/Simulation mode selector. A Wazuh Cloud trial may be used for integration testing; its environment and data are deleted at trial expiry if not converted to a paid subscription. Export sanitized portfolio evidence before expiry.
+This adapter is mounted behind the protected Vercel Node.js API routes in `api/live-soc/` (`status.ts`, `alerts.ts`) and consumed by `src/components/live/LiveSocConsole.tsx` (see [WAZUH-API.md](WAZUH-API.md)). Do not expose this client or its credentials in browser code.
+
+Live end-to-end verification against a real Wazuh Indexer remains pending until server-side credentials are configured in the deployment environment. A Wazuh Cloud trial may be used for integration testing; its environment and data are deleted at trial expiry if not converted to a paid subscription. Export sanitized portfolio evidence before expiry.
 
 ## Validation
 
-Run `bun run test` and `bun run lint`. Tests use an injected fetch implementation and do not require a Wazuh account or network access.
+Run `bun run check` (or `npm run check`). Tests use an injected fetch implementation and do not require a Wazuh account or network access.

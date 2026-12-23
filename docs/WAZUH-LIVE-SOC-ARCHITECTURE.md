@@ -1,6 +1,6 @@
 # Wazuh Live SOC Integration — Phase 1 Architecture
 
-**Status:** Design only. No live Wazuh connection is implemented by this document.
+**Status:** Partially implemented — Phase 3 (read-only Wazuh indexer adapter & protected Vercel API routes) and Phase 4 (separate Live SOC UI mode) are implemented in code and covered by automated unit/integration tests. Live connection to a real Wazuh Indexer awaits server-side environment configuration and endpoint enrollment (Phases 1–2 & 5).
 
 ## 1. Objective
 

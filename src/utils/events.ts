@@ -204,9 +204,13 @@ export function sanitizeCsvCell(value: unknown): string {
 
   let str = String(value);
 
-  // Formula injection mitigation: prefix formula-trigger characters with a single quote
-  const formulaTriggers = ['=', '+', '-', '@', '\t', '\r'];
-  if (formulaTriggers.some((char) => str.startsWith(char))) {
+  // Formula injection mitigation: prefix formula-trigger characters (including after leading whitespace)
+  const formulaTriggers = ['=', '+', '-', '@', '\t', '\r', '\n'];
+  const trimmedLeading = str.replace(/^[ \t\r\n]+/, '');
+  if (
+    formulaTriggers.some((char) => str.startsWith(char)) ||
+    (trimmedLeading.length > 0 && ['=', '+', '-', '@'].some((char) => trimmedLeading.startsWith(char)))
+  ) {
     str = `'${str}`;
   }
 

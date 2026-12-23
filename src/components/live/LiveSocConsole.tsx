@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, AlertTriangle, CheckCircle2, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react';
 
 type LiveAlert = {
@@ -28,6 +28,41 @@ type AlertsResponse = {
   returned: number;
 };
 
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+function isLiveAlert(value: unknown): value is LiveAlert {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.id === 'string' &&
+    record.id.length > 0 &&
+    record.source === 'wazuh' &&
+    isNullableString(record.timestamp) &&
+    isNullableString(record.agentId) &&
+    isNullableString(record.agentName) &&
+    isNullableString(record.ruleId) &&
+    isNullableString(record.ruleDescription) &&
+    (record.ruleLevel === null || (typeof record.ruleLevel === 'number' && Number.isFinite(record.ruleLevel))) &&
+    isNullableString(record.eventId) &&
+    isNullableString(record.channel) &&
+    Array.isArray(record.mitreIds) &&
+    record.mitreIds.every((id) => typeof id === 'string')
+  );
+}
+
+function isLiveStatus(value: unknown): value is LiveStatus {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.configured === 'boolean' &&
+    typeof record.connected === 'boolean' &&
+    (record.checkedAt === undefined || typeof record.checkedAt === 'string') &&
+    (record.message === undefined || typeof record.message === 'string')
+  );
+}
+
 async function readJsonSafely<T>(response: Response): Promise<(T & { error?: string; message?: string }) | null> {
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.toLowerCase().includes('application/json')) {
@@ -48,15 +83,27 @@ export const LiveSocConsole: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const abortInFlight = useCallback(() => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => abortInFlight, [abortInFlight]);
 
   const clearSession = useCallback(() => {
+    abortInFlight();
+    setLoading(false);
     setAccessToken('');
     setStatus(null);
     setAlerts([]);
     setTotal(0);
     setError('');
     setLastUpdated(null);
-  }, []);
+  }, [abortInFlight]);
 
   const refresh = useCallback(async () => {
     const trimmedToken = accessToken.trim();
@@ -64,6 +111,10 @@ export const LiveSocConsole: React.FC = () => {
       setError('Enter the Live SOC access token configured in the server environment (minimum 32 characters).');
       return;
     }
+
+    abortInFlight();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     setLoading(true);
     setError('');
@@ -77,14 +128,11 @@ export const LiveSocConsole: React.FC = () => {
         method: 'GET',
         headers,
         cache: 'no-store',
+        signal: controller.signal,
       });
       const statusBody = await readJsonSafely<LiveStatus>(statusResponse);
       if (!statusResponse.ok) {
-        if (
-          statusBody &&
-          typeof statusBody.configured === 'boolean' &&
-          typeof statusBody.connected === 'boolean'
-        ) {
+        if (isLiveStatus(statusBody)) {
           setStatus(statusBody);
         }
         const fallbackMessage =
@@ -93,8 +141,8 @@ export const LiveSocConsole: React.FC = () => {
             : 'Live SOC status request failed. Verify the API deployment and server configuration.';
         throw new Error(statusBody?.error || statusBody?.message || fallbackMessage);
       }
-      if (!statusBody) {
-        throw new Error('Live SOC API returned an unexpected non-JSON response.');
+      if (!isLiveStatus(statusBody)) {
+        throw new Error('Live SOC API returned an invalid status payload.');
       }
 
       setStatus(statusBody);
@@ -108,27 +156,39 @@ export const LiveSocConsole: React.FC = () => {
         method: 'GET',
         headers,
         cache: 'no-store',
+        signal: controller.signal,
       });
       const alertsBody = await readJsonSafely<AlertsResponse>(alertsResponse);
       if (!alertsResponse.ok) {
         throw new Error(alertsBody?.error || 'Could not retrieve Wazuh alerts.');
       }
-      if (!alertsBody) {
-        throw new Error('Wazuh alerts endpoint returned an unexpected non-JSON response.');
+      if (!alertsBody || !Array.isArray(alertsBody.records)) {
+        throw new Error('Wazuh alerts endpoint returned an invalid response payload.');
       }
 
-      setAlerts(Array.isArray(alertsBody.records) ? alertsBody.records : []);
-      setTotal(typeof alertsBody.total === 'number' ? alertsBody.total : 0);
+      const validAlerts = alertsBody.records.filter(isLiveAlert);
+      setAlerts(validAlerts);
+      setTotal(
+        typeof alertsBody.total === 'number' && Number.isFinite(alertsBody.total)
+          ? alertsBody.total
+          : validAlerts.length
+      );
       setLastUpdated(new Date().toISOString());
     } catch (cause) {
+      if (cause instanceof DOMException && cause.name === 'AbortError') {
+        return;
+      }
       setAlerts([]);
       setTotal(0);
       setLastUpdated(null);
       setError(cause instanceof Error ? cause.message : 'Unable to connect to the Live SOC API.');
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setLoading(false);
+      }
     }
-  }, [accessToken]);
+  }, [accessToken, abortInFlight]);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -145,9 +205,13 @@ export const LiveSocConsole: React.FC = () => {
           <h2 id="live-soc-title" className="mt-2 text-2xl font-semibold tracking-tight">Wazuh Live SOC</h2>
           <p className="mt-1 max-w-2xl text-sm text-[#58635A] dark:text-[#A8B09F]">This view displays only records returned by your configured Wazuh Indexer. It never substitutes simulation fixtures.</p>
         </div>
-        <div className={`inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${connected ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'}`}>
+        <div
+          role="status"
+          aria-live="polite"
+          className={`inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${connected ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300'}`}
+        >
           <span className={`h-2 w-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-          {connected ? 'Wazuh connected' : 'Not connected'}
+          {connected ? 'Wazuh connected' : status?.configured === false ? 'Wazuh unconfigured' : 'Not connected'}
         </div>
       </div>
 

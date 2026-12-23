@@ -209,6 +209,11 @@ test('sanitizeCsvCell protects against spreadsheet formula injection and escapes
   // Formula injection mitigation with @
   assert.equal(sanitizeCsvCell('@SUM'), '"\'@SUM"');
 
+  // Formula injection mitigation with leading whitespace / newline before formula chars
+  assert.equal(sanitizeCsvCell(' =SUM(A1:A10)'), '"\' =SUM(A1:A10)"');
+  assert.equal(sanitizeCsvCell('\n=cmd|/c calc'), '"\'\n=cmd|/c calc"');
+  assert.equal(sanitizeCsvCell('\t+1'), '"\'\t+1"');
+
   // Null / undefined handling
   assert.equal(sanitizeCsvCell(null), '""');
   assert.equal(sanitizeCsvCell(undefined), '""');

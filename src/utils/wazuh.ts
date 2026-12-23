@@ -41,6 +41,7 @@ export class WazuhUnavailableError extends Error {
 const DEFAULT_TIMEOUT_MS = 8_000;
 const MAX_PAGE_SIZE = 100;
 const INDEX_PATTERN = /^[a-z0-9][a-z0-9._*-]{0,127}$/i;
+const STRICT_UINT_PATTERN = /^[0-9]+$/;
 
 export function loadWazuhConfig(
   env: Record<string, string | undefined>
@@ -54,7 +55,12 @@ export function loadWazuhConfig(
     throw new Error('Wazuh configuration is incomplete. Set URL, username, and password together.');
   }
 
-  const parsed = new URL(url);
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error('WAZUH_INDEXER_URL must be a valid HTTPS origin URL.');
+  }
   if (parsed.protocol !== 'https:') {
     throw new Error('WAZUH_INDEXER_URL must use HTTPS.');
   }
@@ -67,7 +73,14 @@ export function loadWazuhConfig(
     throw new Error('WAZUH_ALERT_INDEX contains unsupported characters.');
   }
 
-  const timeoutMs = Number(env.WAZUH_TIMEOUT_MS || DEFAULT_TIMEOUT_MS);
+  const rawTimeout = env.WAZUH_TIMEOUT_MS;
+  let timeoutMs = DEFAULT_TIMEOUT_MS;
+  if (rawTimeout !== undefined && rawTimeout !== '') {
+    if (!STRICT_UINT_PATTERN.test(rawTimeout)) {
+      throw new Error('WAZUH_TIMEOUT_MS must be an integer between 1000 and 30000.');
+    }
+    timeoutMs = Number(rawTimeout);
+  }
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 30_000) {
     throw new Error('WAZUH_TIMEOUT_MS must be an integer between 1000 and 30000.');
   }
@@ -145,6 +158,8 @@ export class WazuhIndexerClient {
     try {
       const response = await this.fetcher(new URL(path, this.config.baseUrl), {
         ...init,
+        // Refuse redirects so Basic Auth headers are never forwarded to another host or scheme.
+        redirect: 'error',
         signal: controller.signal,
         headers: {
           Accept: 'application/json',
@@ -214,6 +229,8 @@ export class WazuhIndexerClient {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           size: limit,
+          // Exclude raw full_log at the indexer query layer so PII never leaves Wazuh.
+          _source: { excludes: ['full_log'] },
           sort: [{ timestamp: { order: 'desc', unmapped_type: 'date' } }],
           query,
           track_total_hits: true,

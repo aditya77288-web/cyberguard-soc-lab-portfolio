@@ -451,5 +451,31 @@ describe('Settings & Simulation Controls (Stage 10)', () => {
     assert.equal(info.keys.length, ALL_SOC_STORAGE_KEYS.length);
     assert.ok(info.totalEstimatedBytes > 0);
   });
+
+  // 18. Prototype-pollution key rejection and excessive nesting depth guard
+  test('18. Backup import rejects prototype-pollution keys and excessively nested JSON', () => {
+    const protoPayload = '{"backupMetadata":{"schemaVersion":"v1"},"__proto__":{"polluted":true}}';
+    const protoResult = validateImportPayload(protoPayload);
+    assert.equal(protoResult.isValid, false);
+    assert.ok(protoResult.errors.some((err) => /__proto__/.test(err)));
+
+    const constructorPayload = JSON.stringify({
+      backupMetadata: { schemaVersion: 'v1' },
+      settings: { constructor: { evil: true } },
+    });
+    const ctorResult = validateImportPayload(constructorPayload);
+    assert.equal(ctorResult.isValid, false);
+    assert.ok(ctorResult.errors.some((err) => /constructor/.test(err)));
+
+    let nested: Record<string, unknown> = { leaf: true };
+    for (let i = 0; i < 25; i++) {
+      nested = { child: nested };
+    }
+    const deepResult = validateImportPayload(
+      JSON.stringify({ backupMetadata: { schemaVersion: 'v1' }, nested })
+    );
+    assert.equal(deepResult.isValid, false);
+    assert.ok(deepResult.errors.some((err) => /nesting depth/.test(err)));
+  });
 });
 
