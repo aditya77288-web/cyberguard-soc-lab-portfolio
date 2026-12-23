@@ -42,12 +42,6 @@ const DEFAULT_TIMEOUT_MS = 8_000;
 const MAX_PAGE_SIZE = 100;
 const INDEX_PATTERN = /^[a-z0-9][a-z0-9._*-]{0,127}$/i;
 
-function readRequired(env: Record<string, string | undefined>, key: string): string {
-  const value = env[key]?.trim();
-  if (!value) throw new Error(`Missing required Wazuh configuration: ${key}`);
-  return value;
-}
-
 export function loadWazuhConfig(
   env: Record<string, string | undefined>
 ): WazuhConfig | null {
@@ -122,7 +116,7 @@ function normalizeAlert(hit: unknown): WazuhAlert | null {
     ruleId: asString(rule.id),
     ruleDescription: asString(rule.description),
     ruleLevel: asNumber(rule.level),
-    eventId: asString(system.eventID) || asString(data.win.system.eventID),
+    eventId: asString(system.eventID) || (typeof system.eventID === 'number' ? String(system.eventID) : null),
     channel: asString(system.channel),
     mitreIds,
     fullLog: asString(source.full_log),
