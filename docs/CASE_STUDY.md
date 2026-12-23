@@ -64,7 +64,7 @@ These measures are scoped to the educational application; they should not be int
 
 ## 7. Testing and Quality Checks
 
-The latest verified CyberGuard CI run available during this review (30 November 2026, commit `b45abe4`) reported 109 passing automated tests, zero failures, a successful TypeScript check, and a successful production build. The repository's CI workflow runs:
+The latest verified CyberGuard CI run available during this review (30 November 2026, commit `b45abe4`) reported 110 passing automated tests, zero failures, a successful TypeScript check, and a successful production build. The repository's CI workflow runs:
 - Dependency installation using the Bun lockfile.
 - Automated tests.
 - TypeScript type checking through the lint script.
@@ -94,4 +94,4 @@ The build completed with two non-fatal warnings: Vite flagged use of `__dirname`
 
 This project brings together frontend engineering and cybersecurity concepts, including alert lifecycle modelling, event analysis, IOC handling, rule-based detection, ATT&CK mapping, incident workflow design, local data validation, and automated testing.
 
-It is best presented as a hands-on SOC workflow simulator that demonstrates applied learning—not as evidence of operating a production SOC or deploying enterprise SIEM infrastructure.
+It is best presented as a hands-on SOC workflow simulator that demonstrates applied learning—not as evidence of operating a production SOC or deploying enterprise SIEM infrastructure.\n\n## 11. Reproducible Analyst Walkthrough\n\nA fixture-backed investigation is documented in [ANALYST-WALKTHROUGH.md](ANALYST-WALKTHROUGH.md). It uses the seeded PowerShell alert and incident records and explicitly distinguishes observed synthetic telemetry, analyst interpretation, and simulated response actions.\n
