@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import {
   AlertStatus,
   DetectionRule,
@@ -76,16 +76,37 @@ import {
 } from './utils/settings';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
-import { OperationsFloor } from './components/dashboard/OperationsFloor';
-import { SecurityAlertsPage } from './components/alerts/SecurityAlertsPage';
-import { EventExplorerPage } from './components/events/EventExplorerPage';
-import { ThreatIntelPage } from './components/intel/ThreatIntelPage';
-import { DetectionRulesPage } from './components/rules/DetectionRulesPage';
-import { MitreAttackPage } from './components/mitre/MitreAttackPage';
-import { IncidentResponsePage } from './components/incidents/IncidentResponsePage';
-import { IncidentReportsPage } from './components/reports/IncidentReportsPage';
-import { DataSourcesPage } from './components/sources/DataSourcesPage';
-import { SettingsPage } from './components/settings/SettingsPage';
+// Load each SOC module only when selected to keep the initial application bundle lean.
+const OperationsFloor = lazy(() =>
+  import('./components/dashboard/OperationsFloor').then((module) => ({ default: module.OperationsFloor }))
+);
+const SecurityAlertsPage = lazy(() =>
+  import('./components/alerts/SecurityAlertsPage').then((module) => ({ default: module.SecurityAlertsPage }))
+);
+const EventExplorerPage = lazy(() =>
+  import('./components/events/EventExplorerPage').then((module) => ({ default: module.EventExplorerPage }))
+);
+const ThreatIntelPage = lazy(() =>
+  import('./components/intel/ThreatIntelPage').then((module) => ({ default: module.ThreatIntelPage }))
+);
+const DetectionRulesPage = lazy(() =>
+  import('./components/rules/DetectionRulesPage').then((module) => ({ default: module.DetectionRulesPage }))
+);
+const MitreAttackPage = lazy(() =>
+  import('./components/mitre/MitreAttackPage').then((module) => ({ default: module.MitreAttackPage }))
+);
+const IncidentResponsePage = lazy(() =>
+  import('./components/incidents/IncidentResponsePage').then((module) => ({ default: module.IncidentResponsePage }))
+);
+const IncidentReportsPage = lazy(() =>
+  import('./components/reports/IncidentReportsPage').then((module) => ({ default: module.IncidentReportsPage }))
+);
+const DataSourcesPage = lazy(() =>
+  import('./components/sources/DataSourcesPage').then((module) => ({ default: module.DataSourcesPage }))
+);
+const SettingsPage = lazy(() =>
+  import('./components/settings/SettingsPage').then((module) => ({ default: module.SettingsPage }))
+);
 import { ResetScopeType } from './components/settings/ResetConfirmationModal';
 import { ModulePlaceholder } from './components/placeholders/ModulePlaceholder';
 
@@ -425,6 +446,17 @@ export default function App() {
           className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 focus:outline-none"
           tabIndex={-1}
         >
+          <Suspense
+            fallback={
+              <div
+                className="flex min-h-48 items-center justify-center text-sm text-slate-500"
+                role="status"
+                aria-live="polite"
+              >
+                Loading SOC module…
+              </div>
+            }
+          >
           {currentTab === 'soc-overview' ? (
             <OperationsFloor
               dashboard={settings.dashboard}
@@ -572,6 +604,7 @@ export default function App() {
               onReturnToOverview={() => setCurrentTab('soc-overview')}
             />
           )}
+          </Suspense>
         </main>
       </div>
     </div>
