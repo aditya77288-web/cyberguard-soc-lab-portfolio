@@ -64,13 +64,13 @@ These measures are scoped to the educational application; they should not be int
 
 ## 7. Testing and Quality Checks
 
-The project README reports 109 passing automated tests. The repository's CI workflow runs:
+The latest verified CyberGuard CI run available during this review (30 November 2026, commit `b45abe4`) reported 109 passing automated tests, zero failures, a successful TypeScript check, and a successful production build. The repository's CI workflow runs:
 - Dependency installation using the Bun lockfile.
 - Automated tests.
 - TypeScript type checking through the lint script.
 - A Vite production build.
 
-A passing test suite provides evidence that the tested code paths behave as expected; it does not prove that the application is free of defects or vulnerabilities.
+The build completed with two non-fatal warnings: Vite flagged use of `__dirname` in the configuration (incompatible with its planned native config loader) and the main JavaScript bundle exceeded 500 kB after minification. These are engineering follow-ups, not test failures. A passing test suite provides evidence that the tested code paths behave as expected; it does not prove that the application is free of defects or vulnerabilities.
 
 ## 8. Current Limitations
 
