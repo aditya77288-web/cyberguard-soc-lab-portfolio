@@ -20,6 +20,8 @@ interface HeaderProps {
   isSimulationActive?: boolean;
   theme?: 'dark' | 'light';
   onToggleTheme?: () => void;
+  dataMode?: 'simulation' | 'live';
+  onDataModeChange?: (mode: 'simulation' | 'live') => void;
 }
 
 const TAB_TITLES: Record<NavigationTab, { title: string; subtitle: string }> = {
@@ -75,6 +77,8 @@ export const Header: React.FC<HeaderProps> = ({
   isSimulationActive = true,
   theme = 'dark',
   onToggleTheme,
+  dataMode = 'simulation',
+  onDataModeChange,
 }) => {
   const meta = TAB_TITLES[currentTab] || {
     title: 'CyberGuard SOC Lab',
@@ -110,6 +114,12 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Right side: Analyst, Demo badge, Health status & Theme Toggle */}
       <div className="flex items-center gap-2 sm:gap-3">
+        {onDataModeChange && (
+          <div className="flex items-center rounded-lg border border-[#CDCFC2] p-0.5 dark:border-[#3A443A]" role="group" aria-label="SOC data mode">
+            <button type="button" onClick={() => onDataModeChange('simulation')} aria-pressed={dataMode === 'simulation'} className={`rounded-md px-2.5 py-2 font-mono text-[9px] font-semibold uppercase tracking-wider transition-colors sm:px-3 ${dataMode === 'simulation' ? 'bg-[#1C241F] text-white dark:bg-[#C3D579] dark:text-[#111713]' : 'text-[#58635A] hover:bg-[#E5E2D8] dark:text-[#A8B09F] dark:hover:bg-[#252C24]'}`}>Simulation</button>
+            <button type="button" onClick={() => onDataModeChange('live')} aria-pressed={dataMode === 'live'} className={`rounded-md px-2.5 py-2 font-mono text-[9px] font-semibold uppercase tracking-wider transition-colors sm:px-3 ${dataMode === 'live' ? 'bg-[#1C241F] text-white dark:bg-[#C3D579] dark:text-[#111713]' : 'text-[#58635A] hover:bg-[#E5E2D8] dark:text-[#A8B09F] dark:hover:bg-[#252C24]'}`}>Live</button>
+          </div>
+        )}
         {/* Theme Switcher Toggle */}
         {onToggleTheme && (
           <button
@@ -143,7 +153,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Demo Mode Indicator */}
-        {isSimulated && (
+        {isSimulated && dataMode === 'simulation' && (
           <div
             className="hidden items-center gap-1.5 border-l border-[#CDCFC2] dark:border-[#3A443A] pl-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#58635A] dark:text-[#A8B09F] sm:flex"
             title="Demonstration telemetry only — all metrics, logs and IOCs are synthetic"
