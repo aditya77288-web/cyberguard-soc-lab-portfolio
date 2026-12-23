@@ -259,7 +259,7 @@ All data is stored exclusively in client-side `localStorage` under strictly isol
 | **Package Manager & Runtime** | Bun 1.4 (`bun.lock`) | Fast dependency management, locked reproducible installs, CI pipeline |
 | **Iconography** | Lucide React (`lucide-react`) | Enterprise security, networking, and triage iconography |
 | **Animations** | Motion (`motion`) | Smooth modal transitions and UI drawer animations |
-| **Testing** | Node.js Test Runner / Bun Test (`node:test`, `tsx --test` / `bun test`) | Blazing-fast native TypeScript unit test execution (109 passing tests) |
+| **Testing** | Node.js test runner via `tsx` (`node:test`) | Automated tests for domain utilities and workflow logic |
 
 ---
 
@@ -380,22 +380,19 @@ Execute the comprehensive 109-test suite across all 10 domain modules:
 
 ```bash
 # Using Bun (Instant execution via native test runner)
-bun test
+bun run test
 
-# Or using npm / tsx (Node.js test runner)
+# Or using npm
 npm test
-
-# Direct tsx execution
-npx tsx --test src/utils/*.test.ts
 ```
 
 ---
 
 ## Automated Test Suite
 
-The test suite covers pure business logic, metric calculations, filtering, and storage operations using Node.js's native test runner (`node:test` and `node:assert/strict`):
+The test command (`tsx --test src/utils/*.test.ts`) uses Node.js's native test runner (`node:test` and `node:assert/strict`) to cover pure business logic, metric calculations, filtering, and storage operations:
 
-* **109 Unit Tests Across 10 Test Suites**:
+* **109 Unit Tests Across 10 Domain Test Files**:
   - `alerts.test.ts`: Triage lifecycle transitions, priority calculation, filtering, case note appending.
   - `dataSources.test.ts`: Collector status assessment, simulated connection checks, ingestion pipeline.
   - `detectionEngine.test.ts`: Sigma rule condition parser, operator evaluation, safe execution guarantees.
