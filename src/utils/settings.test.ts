@@ -12,6 +12,7 @@ import {
   DEFAULT_SIMULATION_SETTINGS,
   DEFAULT_NOTIFICATION_PREFERENCES,
   SETTINGS_STORAGE_KEY,
+  MAX_IMPORT_PAYLOAD_CHARACTERS,
   ALL_SOC_STORAGE_KEYS,
   loadStoredSettings,
   saveStoredSettings,
@@ -242,6 +243,10 @@ describe('Settings & Simulation Controls (Stage 10)', () => {
     const arrayPayload = validateImportPayload('[1, 2, 3]');
     assert.equal(arrayPayload.isValid, false);
     assert.match(arrayPayload.errors[0], /Root must be a JSON object/);
+
+    const oversizedPayload = validateImportPayload(' '.repeat(MAX_IMPORT_PAYLOAD_CHARACTERS + 1));
+    assert.equal(oversizedPayload.isValid, false);
+    assert.match(oversizedPayload.errors[0], /5 Mi-character safety limit/);
   });
 
   // 11. Unsupported schema version rejection
