@@ -564,9 +564,9 @@ level: low`,
   },
   {
     id: 'SIG-2026-010',
-    title: 'PowerShell Download and Execution via Encoded Command (Dormant Rule)',
+    title: 'PowerShell Download and Execution via Encoded Command',
     description:
-      'Detects PowerShell process execution utilizing Base64 encoded command arguments (-enc, -encodedcommand) to stage unauthorized remote scripts. (Demonstration rule enabled but dormant in current telemetry).',
+      'Detects PowerShell process execution utilizing Base64 encoded command arguments (-enc, -encodedcommand) to stage unauthorized remote scripts.',
     author: 'Michael Haag / Sigma HQ',
     severity: 'high',
     status: 'enabled',
