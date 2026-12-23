@@ -59,11 +59,8 @@ test('generateReportFromIncident successfully aggregates existing incident telem
   assert.ok(report.relatedEvents.length > 0);
   assert.equal(report.relatedEvents[0].id, 'EVT-90413');
 
-  assert.ok(report.correlatedIndicators.length > 0);
-  assert.equal(report.correlatedIndicators[0].id, 'IOC-2026-004');
-  assert.equal(typeof report.correlatedIndicators[0].riskScore, 'number');
-  assert.equal(typeof report.correlatedIndicators[0].confidence, 'number');
-  assert.ok(report.correlatedIndicators[0].defangedValue.length > 0);
+  // The ransomware fixture has no validated IOC correlation; do not fabricate one.
+  assert.equal(report.correlatedIndicators.length, 0);
 
   // Verify MITRE mapping
   assert.ok(report.correlatedTechniques.length > 0);
