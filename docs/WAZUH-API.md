@@ -18,7 +18,7 @@ Never prefix secrets with `VITE_`; Vite-prefixed variables are exposed to browse
 
 ## Authentication
 
-Both endpoints require `Authorization: Bearer <WAZUH_API_ACCESS_TOKEN>`. The token is compared using Node's constant-time comparison function. The token must be supplied by an analyst at runtime in a future UI change; it is not embedded in client code or localStorage. Requests without a valid token are rejected.
+Both endpoints require `Authorization: Bearer <WAZUH_API_ACCESS_TOKEN>`. The token is compared using Node's constant-time comparison function. The Live SOC console asks the analyst to supply the token at runtime. It remains in component memory only; it is not embedded in client code or saved to localStorage or sessionStorage. Requests without a valid token are rejected.
 
 ## Responses and data handling
 
@@ -27,6 +27,10 @@ The status route checks the indexer connection and returns only configured/conne
 Both endpoints send `Cache-Control: no-store`. Only GET is allowed. There are no write operations or active-response actions. The endpoints never substitute synthetic fixtures when Wazuh is unavailable.
 
 If the access token is absent or too short, the API is disabled. If Wazuh credentials are absent, status reports `configured: false` and `connected: false`. An unavailable indexer returns a service-unavailable response.
+
+## Live SOC interface
+
+The application provides a Simulation / Live mode switch. Simulation remains the default. Live mode uses a dedicated read-only Wazuh console and displays only API-returned Wazuh records; it never falls back to simulation fixtures. If the API is disabled or Wazuh is unavailable, the console displays an explicit unavailable state.
 
 ## Deployment and local testing
 
