@@ -19,6 +19,7 @@ interface SidebarProps {
   onSelectTab: (tab: NavigationTab) => void;
   mobileMenuOpen: boolean;
   onCloseMobileMenu: () => void;
+  dataMode?: 'simulation' | 'live';
 }
 
 const NAV_GROUPS: Array<{
@@ -64,6 +65,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectTab,
   mobileMenuOpen,
   onCloseMobileMenu,
+  dataMode = 'simulation',
 }) => {
   const handleNavClick = (tabId: NavigationTab) => {
     onSelectTab(tabId);
@@ -109,7 +111,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const isCurrent = currentTab === item.id;
+                  const isCurrent = dataMode === 'simulation' && currentTab === item.id;
                   return (
                     <button
                       key={item.id}
@@ -141,11 +143,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         <div className="shrink-0 border-t border-[#CDCFC2] px-4 py-4 dark:border-[#3A443A]">
           <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-[#58635A] dark:text-[#A8B09F]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#71875B] dark:bg-[#C3D579]" />
-            Local simulation
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                dataMode === 'live' ? 'bg-[#A9492D] dark:bg-[#E27A54]' : 'bg-[#71875B] dark:bg-[#C3D579]'
+              }`}
+            />
+            {dataMode === 'live' ? 'Live SOC / read-only' : 'Local simulation'}
           </div>
           <p className="mt-1.5 text-[10px] leading-relaxed text-[#798074] dark:text-[#808A7C]">
-            Synthetic records · browser storage · no live sensors
+            {dataMode === 'live'
+              ? 'Wazuh Indexer only · no simulated fixtures'
+              : 'Synthetic records · browser storage · no live sensors'}
           </p>
         </div>
       </aside>

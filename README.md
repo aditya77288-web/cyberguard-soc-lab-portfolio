@@ -4,9 +4,9 @@
 [![React](https://img.shields.io/badge/React-19.0-blue.svg)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6.svg)](https://www.typescriptlang.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4.3-38B2AC.svg)](https://tailwindcss.com)
-[![Vite](https://img.shields.io/badge/Vite-8.3-646CFF.svg)](https://vitejs.dev)
+[![Vite](https://img.shields.io/badge/Vite-8.4-646CFF.svg)](https://vitejs.dev)
 [![Bun](https://img.shields.io/badge/Bun-1.4-FBF0DF.svg?logo=bun&logoColor=black)](https://bun.sh)
-[![Unit Tests](https://img.shields.io/badge/tests-110%20passed-emerald.svg)](src/utils)
+[![Unit Tests](https://img.shields.io/badge/tests-132%20passed-emerald.svg)](src/utils)
 [![License](https://img.shields.io/badge/license-MIT-slate.svg)](LICENSE)
 
 > **An educational SOC dashboard simulation featuring security alert triage, event exploration, threat intelligence, Sigma detection rules, MITRE ATT&CK mapping, incident response, and reporting.**
@@ -72,7 +72,13 @@ The editable Mermaid source is available at [docs/soc-lab-architecture.mmd](docs
 
 ---
 
-\n\n## Analyst Walkthrough\n\nFollow the reproducible synthetic PowerShell investigation in [docs/ANALYST-WALKTHROUGH.md](docs/ANALYST-WALKTHROUGH.md), including alert triage, event evidence, detection logic, ATT&CK mapping, and simulated response boundaries.\n\nReview the application's assets, trust boundaries, threats, mitigations, and residual risks in [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).\n\n## The 10 Core Modules
+## Analyst Walkthrough
+
+Follow the reproducible synthetic PowerShell investigation in [docs/ANALYST-WALKTHROUGH.md](docs/ANALYST-WALKTHROUGH.md), including alert triage, event evidence, detection logic, ATT&CK mapping, and simulated response boundaries.
+
+Review the application's assets, trust boundaries, threats, mitigations, and residual risks in [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
+
+## The 10 Core Modules
 
 CyberGuard SOC Lab comprises 10 integrated educational SOC modules:
 
@@ -254,7 +260,7 @@ All data is stored exclusively in client-side `localStorage` under strictly isol
 |---|---|---|
 | **Frontend Framework** | React 19 (`react`, `react-dom`) | Modern component architecture, functional hooks, concurrent rendering |
 | **Language** | TypeScript 7.0 (`typescript`) | Strict type safety, shared domain interfaces, enums |
-| **Build Tool & Bundler** | Vite 8.3 (`vite`, `@vitejs/plugin-react`) | Rapid HMR, optimized ESM bundling, zero-overhead development |
+| **Build Tool & Bundler** | Vite 8.4 (`vite`, `@vitejs/plugin-react`) | Rapid HMR, optimized ESM bundling, zero-overhead development |
 | **Styling** | Tailwind CSS v4.3 (`@tailwindcss/vite`, `tailwindcss`) | Utility-first responsive design, theme-driven variables |
 | **Package Manager & Runtime** | Bun 1.4 (`bun.lock`) | Fast dependency management, locked reproducible installs, CI pipeline |
 | **Iconography** | Lucide React (`lucide-react`) | Enterprise security, networking, and triage iconography |
@@ -375,24 +381,25 @@ bun run preview
 npm run preview
 ```
 
-### Running Tests
-Execute the comprehensive 109-test suite across all 10 domain modules:
+### Running Tests & Full Validation
+Execute the comprehensive 132-test suite across domain utilities, the Wazuh adapter, and Live SOC API routes:
 
 ```bash
-# Using Bun (Instant execution via native test runner)
-bun run test
+# Full check (tests + TypeScript + production build)
+bun run check   # or: npm run check
 
-# Or using npm
-npm test
+# Tests only
+bun run test    # or: npm test
 ```
 
 ---
 
 ## Automated Test Suite
 
-The test command (`tsx --test src/utils/*.test.ts`) runs 110 automated tests using Node.js's native test runner (`node:test` and `node:assert/strict`) to cover pure business logic, metric calculations, filtering, and storage operations:
+The test command (`tsx --test src/utils/*.test.ts src/server/*.test.ts`) runs 132 automated tests using Node.js's native test runner (`node:test` and `node:assert/strict`) to cover pure business logic, metric calculations, filtering, storage operations, the Wazuh Indexer adapter, and Live SOC API security:
 
-* **110 Unit Tests Across 10 Domain Test Files**:
+* **132 Automated Tests Across 12 Test Files**:
+  - `src/utils/wazuh.test.ts` & `src/server/liveSocApi.test.ts`: Wazuh config validation, HTTPS enforcement, sanitized errors/timeouts/non-JSON responses, constant-time UTF-8 token checks, strict query validation, `fullLog` redaction, no mock fallback, Vercel Node.js handler checks, and security headers.
   - `alerts.test.ts`: Triage lifecycle transitions, priority calculation, filtering, case note appending.
   - `dataSources.test.ts`: Collector status assessment, simulated connection checks, ingestion pipeline.
   - `detectionEngine.test.ts`: Sigma rule condition parser, operator evaluation, safe execution guarantees.

@@ -440,9 +440,13 @@ export default function App() {
         {/* Navigation Sidebar */}
         <Sidebar
           currentTab={currentTab}
-          onSelectTab={setCurrentTab}
+          onSelectTab={(tab) => {
+            setDataMode('simulation');
+            setCurrentTab(tab);
+          }}
           mobileMenuOpen={mobileMenuOpen}
           onCloseMobileMenu={() => setMobileMenuOpen(false)}
+          dataMode={dataMode}
         />
 
         {/* Main Content Viewport */}

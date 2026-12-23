@@ -28,6 +28,18 @@ type AlertsResponse = {
   returned: number;
 };
 
+async function readJsonSafely<T>(response: Response): Promise<(T & { error?: string; message?: string }) | null> {
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    return null;
+  }
+  try {
+    return (await response.json()) as T & { error?: string; message?: string };
+  } catch {
+    return null;
+  }
+}
+
 export const LiveSocConsole: React.FC = () => {
   const [accessToken, setAccessToken] = useState('');
   const [status, setStatus] = useState<LiveStatus | null>(null);
@@ -37,8 +49,18 @@ export const LiveSocConsole: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
+  const clearSession = useCallback(() => {
+    setAccessToken('');
+    setStatus(null);
+    setAlerts([]);
+    setTotal(0);
+    setError('');
+    setLastUpdated(null);
+  }, []);
+
   const refresh = useCallback(async () => {
-    if (accessToken.trim().length < 32) {
+    const trimmedToken = accessToken.trim();
+    if (trimmedToken.length < 32) {
       setError('Enter the Live SOC access token configured in the server environment (minimum 32 characters).');
       return;
     }
@@ -50,15 +72,29 @@ export const LiveSocConsole: React.FC = () => {
     setTotal(0);
 
     try {
-      const headers = { Authorization: `Bearer ${accessToken.trim()}` };
+      const headers = { Authorization: `Bearer ${trimmedToken}` };
       const statusResponse = await fetch('/api/live-soc/status', {
         method: 'GET',
         headers,
         cache: 'no-store',
       });
-      const statusBody = await statusResponse.json() as LiveStatus & { error?: string };
+      const statusBody = await readJsonSafely<LiveStatus>(statusResponse);
       if (!statusResponse.ok) {
-        throw new Error(statusBody.error || 'Live SOC status request failed.');
+        if (
+          statusBody &&
+          typeof statusBody.configured === 'boolean' &&
+          typeof statusBody.connected === 'boolean'
+        ) {
+          setStatus(statusBody);
+        }
+        const fallbackMessage =
+          statusResponse.status === 401
+            ? 'Unauthorized: the provided access token was rejected by the Live SOC API.'
+            : 'Live SOC status request failed. Verify the API deployment and server configuration.';
+        throw new Error(statusBody?.error || statusBody?.message || fallbackMessage);
+      }
+      if (!statusBody) {
+        throw new Error('Live SOC API returned an unexpected non-JSON response.');
       }
 
       setStatus(statusBody);
@@ -73,15 +109,18 @@ export const LiveSocConsole: React.FC = () => {
         headers,
         cache: 'no-store',
       });
-      const alertsBody = await alertsResponse.json() as AlertsResponse & { error?: string };
+      const alertsBody = await readJsonSafely<AlertsResponse>(alertsResponse);
       if (!alertsResponse.ok) {
-        throw new Error(alertsBody.error || 'Could not retrieve Wazuh alerts.');
+        throw new Error(alertsBody?.error || 'Could not retrieve Wazuh alerts.');
       }
+      if (!alertsBody) {
+        throw new Error('Wazuh alerts endpoint returned an unexpected non-JSON response.');
+      }
+
       setAlerts(Array.isArray(alertsBody.records) ? alertsBody.records : []);
       setTotal(typeof alertsBody.total === 'number' ? alertsBody.total : 0);
       setLastUpdated(new Date().toISOString());
     } catch (cause) {
-      setStatus({ configured: true, connected: false });
       setAlerts([]);
       setTotal(0);
       setLastUpdated(null);
@@ -90,6 +129,11 @@ export const LiveSocConsole: React.FC = () => {
       setLoading(false);
     }
   }, [accessToken]);
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void refresh();
+  };
 
   const connected = status?.configured === true && status.connected === true;
 
@@ -108,10 +152,20 @@ export const LiveSocConsole: React.FC = () => {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(240px,0.7fr)]">
-        <div className="rounded-xl border border-[#CDCFC2] bg-[#F2F0E6] p-5 dark:border-[#3A443A] dark:bg-[#171E18]">
-          <div className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="h-4 w-4 text-[#A9492D] dark:text-[#E27A54]" /> Secure connection</div>
-          <p className="mt-2 text-xs leading-relaxed text-[#58635A] dark:text-[#A8B09F]">Enter the access token configured as WAZUH_API_ACCESS_TOKEN in your deployment environment. It stays in this page's memory only and is not saved to browser storage.</p>
-          <label htmlFor="wazuh-access-token" className="mt-4 block text-xs font-medium">Live SOC API access token</label>
+        <form
+          onSubmit={handleSubmit}
+          className="rounded-xl border border-[#CDCFC2] bg-[#F2F0E6] p-5 dark:border-[#3A443A] dark:bg-[#171E18]"
+        >
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <ShieldCheck className="h-4 w-4 text-[#A9492D] dark:text-[#E27A54]" />
+            Secure connection
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-[#58635A] dark:text-[#A8B09F]">
+            Enter the access token configured as WAZUH_API_ACCESS_TOKEN in your deployment environment. It stays in this page&apos;s memory only and is not saved to browser storage.
+          </p>
+          <label htmlFor="wazuh-access-token" className="mt-4 block text-xs font-medium">
+            Live SOC API access token
+          </label>
           <input
             id="wazuh-access-token"
             type="password"
@@ -123,18 +177,28 @@ export const LiveSocConsole: React.FC = () => {
             className="mt-2 w-full rounded-lg border border-[#CDCFC2] bg-white px-3 py-2.5 font-mono text-xs text-[#1C241F] outline-none focus:border-[#A9492D] focus:ring-2 focus:ring-[#A9492D]/20 dark:border-[#3A443A] dark:bg-[#0D120F] dark:text-[#F0EFE6] dark:focus:border-[#E27A54]"
           />
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={refresh} disabled={loading || accessToken.trim().length < 32} className="inline-flex items-center gap-2 rounded-lg bg-[#1C241F] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#354238] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-[#C3D579] dark:text-[#111713] dark:hover:bg-[#d1e58c]">
+            <button
+              type="submit"
+              disabled={loading || accessToken.trim().length < 32}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#1C241F] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#354238] disabled:cursor-not-allowed disabled:opacity-40 dark:bg-[#C3D579] dark:text-[#111713] dark:hover:bg-[#d1e58c]"
+            >
               {loading ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Activity className="h-3.5 w-3.5" />}
               {loading ? 'Checking…' : 'Connect / Refresh'}
             </button>
-            <button type="button" onClick={() => { setAccessToken(''); setStatus(null); setAlerts([]); setTotal(0); setError(''); setLastUpdated(null); }} className="rounded-lg border border-[#CDCFC2] px-4 py-2.5 text-xs font-medium text-[#58635A] hover:bg-[#E5E2D8] dark:border-[#3A443A] dark:text-[#A8B09F] dark:hover:bg-[#252C24]">Clear session</button>
+            <button
+              type="button"
+              onClick={clearSession}
+              className="rounded-lg border border-[#CDCFC2] px-4 py-2.5 text-xs font-medium text-[#58635A] hover:bg-[#E5E2D8] dark:border-[#3A443A] dark:text-[#A8B09F] dark:hover:bg-[#252C24]"
+            >
+              Clear session
+            </button>
           </div>
-        </div>
+        </form>
 
         <div className="rounded-xl border border-[#CDCFC2] bg-[#F2F0E6] p-5 dark:border-[#3A443A] dark:bg-[#171E18]">
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#798074] dark:text-[#808A7C]">Connection details</p>
           <div className="mt-4 space-y-3 text-xs">
-            <div className="flex items-center justify-between gap-3"><span className="text-[#58635A] dark:text-[#A8B09F]">API configured</span><strong>{status ? (status.configured ? 'Yes' : 'No') : 'Not checked'}</strong></div>
+            <div className="flex items-center justify-between gap-3"><span className="text-[#58635A] dark:text-[#A8B09F]">API configured</span><strong>{status ? (status.configured ? 'Yes' : 'No') : 'Unknown'}</strong></div>
             <div className="flex items-center justify-between gap-3"><span className="text-[#58635A] dark:text-[#A8B09F]">Indexer status</span><strong>{status ? (status.connected ? 'Connected' : 'Unavailable') : 'Not checked'}</strong></div>
             <div className="flex items-center justify-between gap-3"><span className="text-[#58635A] dark:text-[#A8B09F]">Last checked</span><strong className="text-right">{lastUpdated ? new Date(lastUpdated).toLocaleString() : '—'}</strong></div>
             <div className="flex items-center justify-between gap-3"><span className="text-[#58635A] dark:text-[#A8B09F]">Data source</span><strong>Wazuh Indexer</strong></div>
@@ -142,7 +206,12 @@ export const LiveSocConsole: React.FC = () => {
         </div>
       </div>
 
-      {error && <div role="alert" className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-800 dark:text-amber-200"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</div>}
+      {error && (
+        <div role="alert" className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-800 dark:text-amber-200">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-[#CDCFC2] p-4 dark:border-[#3A443A]"><p className="text-[10px] uppercase tracking-wider text-[#798074]">Retrieved alerts</p><p className="mt-2 text-2xl font-semibold tabular-nums">{alerts.length}</p></div>
