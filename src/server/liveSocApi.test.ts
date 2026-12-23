@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleLiveSocRequest, isValidLiveApiToken } from '../server/liveSocApi';
+import { handleLiveSocRequest, isValidLiveApiToken } from './liveSocApi';
 
 const token = 'a-long-test-token-that-is-at-least-32-characters';
 
