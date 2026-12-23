@@ -5,7 +5,7 @@ import {
   loadWazuhConfig,
   WazuhIndexerClient,
   WazuhUnavailableError,
-} from '../utils/wazuh';
+} from '../utils/wazuh.js';
 
 const MIN_TOKEN_LENGTH = 32;
 
