@@ -166,28 +166,32 @@ export const Header: React.FC<HeaderProps> = ({
         {/* System / Simulation Health Indicator */}
         <div
           className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium shadow-xs ${
-            isSimulationActive
-              ? 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
-              : 'border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
+            dataMode === 'live'
+              ? 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-700 dark:text-slate-300'
+              : isSimulationActive
+                ? 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
+                : 'border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
           }`}
           title={
-            isSimulationActive
-              ? 'Sensors active: ingestion pipeline nominal'
-              : 'Simulation paused: synthetic ingestion disabled in Settings'
+            dataMode === 'live'
+              ? 'Live connection status is shown in the Wazuh Live SOC panel'
+              : isSimulationActive
+                ? 'Sensors active: ingestion pipeline nominal'
+                : 'Simulation paused: synthetic ingestion disabled in Settings'
           }
         >
           <span className="relative flex h-2 w-2">
-            {isSimulationActive && (
+            {dataMode === 'simulation' && isSimulationActive && (
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
             )}
             <span
               className={`relative inline-flex h-2 w-2 rounded-full ${
-                isSimulationActive ? 'bg-emerald-500' : 'bg-amber-500'
+                dataMode === 'live' ? 'bg-slate-400' : isSimulationActive ? 'bg-emerald-500' : 'bg-amber-500'
               }`}
             ></span>
           </span>
           <span className="hidden md:inline">
-            {isSimulationActive ? systemHealthText : 'Simulation Paused'}
+            {dataMode === 'live' ? 'Live status in panel' : isSimulationActive ? systemHealthText : 'Simulation Paused'}
           </span>
           <Activity
             className={`h-3.5 w-3.5 shrink-0 ${
