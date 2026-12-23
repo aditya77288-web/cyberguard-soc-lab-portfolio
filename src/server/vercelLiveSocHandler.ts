@@ -1,4 +1,4 @@
-import { handleLiveSocRequest, type LiveSocRoute } from './liveSocApi';
+import { handleLiveSocRequest, type LiveSocRoute } from './liveSocApi.js';
 
 interface NodeRequest {
   method?: string;
