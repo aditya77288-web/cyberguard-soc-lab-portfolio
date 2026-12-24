@@ -39,7 +39,6 @@ The application has **two strictly separated modes**:
 ## 3. Coding & TypeScript Conventions
 
 - **Package manager & lockfile:** `bun.lock` is the authoritative lockfile validated in CI (`bun install --frozen-lockfile`). Do not commit `package-lock.json` or modify dependency ranges in `package.json` without regenerating `bun.lock`.
-  - Known note: `package.json` lists `esbuild: ^0.25.0` while `vite@8.4.5` declares `peerOptional esbuild@"^0.27.0 || ^0.28.0"`. Keep `esbuild` synchronized with `bun.lock` when updating via Bun.
 - **Node.js ESM imports:** Because `package.json` sets `"type": "module"`, all server-runtime relative imports reachable from `api/` (`api/live-soc/*.ts`, `src/server/vercelLiveSocHandler.ts`, `src/server/liveSocApi.ts`) **must** use explicit `.js` extensions (e.g., `../utils/wazuh.js`). Extensionless imports crash on Vercel Node.js 26 with `ERR_MODULE_NOT_FOUND`.
 - **Vercel serverless signature:** Files under `api/` must export a default Node.js `(req, res)` handler function, not a Fetch-style `{ fetch(request) }` object.
 - **TypeScript standards:** Keep `tsc --noEmit` passing cleanly (`npm run lint` / `bun run lint`). Do not suppress errors with `@ts-ignore` or broaden types to bypass failures.
