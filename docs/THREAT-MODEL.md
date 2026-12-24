@@ -62,6 +62,7 @@ The following implementation areas support the controls above:
 - `src/utils/wazuh.ts`: HTTPS-only Wazuh Indexer client, strict index/timeout/time-range validation, sanitized upstream/non-JSON/timeout error handling.
 - `src/server/liveSocApi.ts` and `src/server/vercelLiveSocHandler.ts`: fail-closed bearer authentication (`timingSafeEqual` with UTF-8 byte-length check), `GET`-only enforcement, strict query-parameter validation, `fullLog` stripping, and defensive Vercel Node.js request/header parsing.
 - `src/components/live/LiveSocConsole.tsx`: memory-only token handling, safe non-JSON error parsing, and zero fallback to simulation fixtures.
+- `vercel.json`: SPA security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy`) scoped to `/((?!api/).*)` so `/api/live-soc/*` preserves `Referrer-Policy: no-referrer`.
 - `.github/workflows/ci.yml`: automated secret-hygiene check, tests, TypeScript checking, and production build via `bun run check`.
 
 ## 6. Recommended controls before any production expansion

@@ -321,3 +321,17 @@ test('Live SOC console never persists tokens in browser storage or uses VITE_ se
   assert.doesNotMatch(consoleSource, /import\.meta\.env\.VITE_.*WAZUH/i);
   assert.doesNotMatch(consoleSource, /mockSocData|mockIncidentsData|mockDetectionRules/);
 });
+
+test('vercel.json configures SPA security headers without overriding /api/ no-referrer policy', () => {
+  const config = JSON.parse(
+    readFileSync(resolve(process.cwd(), 'vercel.json'), 'utf8')
+  ) as { headers?: Array<{ source: string; headers: Array<{ key: string; value: string }> }> };
+  assert.ok(Array.isArray(config.headers) && config.headers.length > 0);
+  const spaRule = config.headers[0];
+  assert.equal(spaRule.source, '/((?!api/).*)');
+  const headerMap = new Map(spaRule.headers.map((entry) => [entry.key.toLowerCase(), entry.value]));
+  assert.equal(headerMap.get('x-content-type-options'), 'nosniff');
+  assert.equal(headerMap.get('referrer-policy'), 'strict-origin-when-cross-origin');
+  assert.equal(headerMap.get('x-frame-options'), 'DENY');
+  assert.equal(headerMap.get('permissions-policy'), 'camera=(), microphone=(), geolocation=()');
+});

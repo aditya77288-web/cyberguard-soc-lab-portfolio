@@ -6,7 +6,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4.3-38B2AC.svg)](https://tailwindcss.com)
 [![Vite](https://img.shields.io/badge/Vite-8.4-646CFF.svg)](https://vitejs.dev)
 [![Bun](https://img.shields.io/badge/Bun-1.4-FBF0DF.svg?logo=bun&logoColor=black)](https://bun.sh)
-[![Unit Tests](https://img.shields.io/badge/tests-133%20passed-emerald.svg)](src/utils)
+[![Unit Tests](https://img.shields.io/badge/tests-134%20passed-emerald.svg)](src/utils)
 [![License](https://img.shields.io/badge/license-MIT-slate.svg)](LICENSE)
 
 > **An educational SOC dashboard simulation featuring security alert triage, event exploration, threat intelligence, Sigma detection rules, MITRE ATT&CK mapping, incident response, and reporting.**
@@ -382,7 +382,7 @@ npm run preview
 ```
 
 ### Running Tests & Full Validation
-Execute the comprehensive 133-test suite across domain utilities, the Wazuh adapter, and Live SOC API routes:
+Execute the comprehensive 134-test suite across domain utilities, the Wazuh adapter, and Live SOC API routes:
 
 ```bash
 # Full check (tests + TypeScript + production build)
@@ -407,9 +407,9 @@ See [`docs/WAZUH-API.md`](docs/WAZUH-API.md) for deployment instructions, recomm
 
 ## Automated Test Suite
 
-The test command (`tsx --test src/utils/*.test.ts src/server/*.test.ts`) runs 133 automated tests using Node.js's native test runner (`node:test` and `node:assert/strict`) to cover pure business logic, metric calculations, filtering, storage operations, the Wazuh Indexer adapter, and Live SOC API security:
+The test command (`tsx --test src/utils/*.test.ts src/server/*.test.ts`) runs 134 automated tests using Node.js's native test runner (`node:test` and `node:assert/strict`) to cover pure business logic, metric calculations, filtering, storage operations, the Wazuh Indexer adapter, and Live SOC API security:
 
-* **133 Automated Tests Across 12 Test Files**:
+* **134 Automated Tests Across 12 Test Files**:
   - `src/utils/wazuh.test.ts` & `src/server/liveSocApi.test.ts`: Wazuh config validation, HTTPS enforcement, sanitized errors/timeouts/non-JSON responses, constant-time UTF-8 token checks, strict query validation, `fullLog` redaction, no mock fallback, Vercel Node.js handler checks, and security headers.
   - `alerts.test.ts`: Triage lifecycle transitions, priority calculation, filtering, case note appending.
   - `dataSources.test.ts`: Collector status assessment, simulated connection checks, ingestion pipeline.
