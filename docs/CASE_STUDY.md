@@ -64,13 +64,11 @@ These measures are scoped to the educational application; they should not be int
 
 ## 7. Testing and Quality Checks
 
-The latest verified CyberGuard CI run available during this review (30 November 2026, commit `b45abe4`) reported 110 passing automated tests, zero failures, a successful TypeScript check, and a successful production build. The repository's CI workflow runs:
-- Dependency installation using the Bun lockfile.
-- Automated tests.
-- TypeScript type checking through the lint script.
-- A Vite production build.
+The latest verified CyberGuard CI runs validate `bun install --frozen-lockfile`, secret-hygiene checks, TypeScript strict checking (`tsc --noEmit`), 134 automated unit/API/security tests (`node:test`), and the Vite production build via `bun run check` / `npm run check`.
 
-The build completed with two non-fatal warnings: Vite flagged use of `__dirname` in the configuration (incompatible with its planned native config loader) and the main JavaScript bundle exceeded 500 kB after minification. These are engineering follow-ups, not test failures. A passing test suite provides evidence that the tested code paths behave as expected; it does not prove that the application is free of defects or vulnerabilities.
+`bun audit` reports zero known vulnerabilities across the installed dependency graph. In addition to the 10-module client-side simulation, the repository now includes a strictly separated, read-only Wazuh Live SOC Mode (`GET /api/live-soc/status`, `GET /api/live-soc/alerts`) protected by constant-time UTF-8-safe bearer token verification, query-parameter allowlisting, `redirect: 'error'`, `_source.excludes: ['full_log']`, security headers (`vercel.json` + CSP), and zero mock-data fallback. Live end-to-end Wazuh ingestion remains pending server-side environment provisioning.
+
+A passing test suite provides evidence that the tested code paths behave as expected; it does not prove that the application is free of defects or vulnerabilities.
 
 ## 8. Current Limitations
 

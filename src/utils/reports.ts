@@ -243,7 +243,7 @@ export function generateReportFromIncident(options: GenerateReportOptions): Inci
           ? 'Exfiltration'
           : incident.category === 'Lateral Movement'
           ? 'Lateral Movement'
-          : 'Execution') as any,
+          : 'Execution') as ReportFinding['category'],
         description: `Correlated alert ${alert.id} detected via rule ${alert.detectionRuleId}. Status: ${alert.status}, Source: ${alert.sourceIp} -> Destination: ${alert.destinationIp}.`,
         severity: alert.severity,
         evidenceRef: alert.id,

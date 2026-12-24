@@ -166,8 +166,8 @@ export const IncidentDetailModal: React.FC<IncidentDetailModalProps> = ({
       setTargetStatus(null);
       setTransitionReason('');
       setTransitionError(null);
-    } catch (err: any) {
-      setTransitionError(err.message || 'Transition failed');
+    } catch (err: unknown) {
+      setTransitionError(err instanceof Error ? err.message : 'Transition failed');
     }
   };
 

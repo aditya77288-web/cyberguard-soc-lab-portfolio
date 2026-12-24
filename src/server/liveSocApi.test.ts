@@ -334,4 +334,6 @@ test('vercel.json configures SPA security headers without overriding /api/ no-re
   assert.equal(headerMap.get('referrer-policy'), 'strict-origin-when-cross-origin');
   assert.equal(headerMap.get('x-frame-options'), 'DENY');
   assert.equal(headerMap.get('permissions-policy'), 'camera=(), microphone=(), geolocation=()');
+  assert.match(headerMap.get('content-security-policy') || '', /default-src 'self'/);
+  assert.match(headerMap.get('content-security-policy') || '', /frame-ancestors 'none'/);
 });

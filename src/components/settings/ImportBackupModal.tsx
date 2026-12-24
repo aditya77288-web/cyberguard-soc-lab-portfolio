@@ -15,6 +15,7 @@ import {
   AlertOctagon,
 } from 'lucide-react';
 import { ImportValidationResult } from '../../types/soc';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface ImportBackupModalProps {
   isOpen: boolean;
@@ -33,6 +34,8 @@ export const ImportBackupModal: React.FC<ImportBackupModalProps> = ({
   onConfirmImport,
   isImporting = false,
 }) => {
+  useEscapeKey(isOpen && !isImporting && Boolean(validationResult), onClose);
+
   if (!isOpen || !validationResult) return null;
 
   const { isValid, errors, warnings, preview } = validationResult;

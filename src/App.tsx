@@ -109,7 +109,11 @@ const SettingsPage = lazy(() =>
 );
 import { ResetScopeType } from './components/settings/ResetConfirmationModal';
 import { ModulePlaceholder } from './components/placeholders/ModulePlaceholder';
-import { LiveSocConsole } from './components/live/LiveSocConsole';
+const LiveSocConsole = lazy(() =>
+  import('./components/live/LiveSocConsole').then((module) => ({
+    default: module.LiveSocConsole,
+  }))
+);
 
 export default function App() {
   // Managed application settings with versioned localStorage persistence
@@ -417,6 +421,12 @@ export default function App() {
 
   return (
     <div className="operator-shell h-screen bg-[#E9E5D9] dark:bg-[#111713] text-[#1C241F] dark:text-[#F0EFE6] flex flex-col font-sans selection:bg-[#A9492D]/20 dark:selection:bg-[#E27A54]/25 selection:text-[#823B27] dark:selection:text-[#E27A54] overflow-hidden transition-colors">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[#1C241F] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white focus:shadow-lg dark:focus:bg-[#C3D579] dark:focus:text-[#111713]"
+      >
+        Skip to main content
+      </a>
       {/* Top Application Header */}
       <Header
         currentTab={currentTab}
@@ -451,12 +461,10 @@ export default function App() {
 
         {/* Main Content Viewport */}
         <main
+          id="main-content"
           className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 focus:outline-none"
           tabIndex={-1}
         >
-          {dataMode === 'live' ? (
-            <LiveSocConsole />
-          ) : (
           <Suspense
             fallback={
               <div
@@ -468,7 +476,9 @@ export default function App() {
               </div>
             }
           >
-          {currentTab === 'soc-overview' ? (
+          {dataMode === 'live' ? (
+            <LiveSocConsole />
+          ) : currentTab === 'soc-overview' ? (
             <OperationsFloor
               dashboard={settings.dashboard}
               events={events}
@@ -616,7 +626,6 @@ export default function App() {
             />
           )}
           </Suspense>
-          )}
         </main>
       </div>
     </div>

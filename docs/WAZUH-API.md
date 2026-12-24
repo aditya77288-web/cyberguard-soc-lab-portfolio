@@ -52,9 +52,9 @@ A bearer token entered by a user can be extracted from that user's browser sessi
 
 ## SPA security headers (`vercel.json`)
 
-The API routes emit `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`. Static SPA responses (`/` and assets) receive `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, and `Permissions-Policy: camera=(), microphone=(), geolocation=()` via `vercel.json` using `/((?!api/).*)` so API responses keep their stricter `no-referrer` policy.
+The API routes emit `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`. Static SPA responses (`/` and assets) receive `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, and `Content-Security-Policy` (`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`) via `vercel.json` using `/((?!api/).*)` so API responses keep their stricter `no-referrer` policy.
 
-Note: `vercel.json` takes effect on Vercel Preview immediately and on Production once PR #15 is merged.
+Note: Serverless functions do not share in-memory rate-limit state across cold starts. Before enabling Live SOC on a public deployment, configure rate limiting via Vercel WAF / Firewall rules and restrict access appropriately.
 
 ## Troubleshooting
 

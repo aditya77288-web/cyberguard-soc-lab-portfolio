@@ -961,7 +961,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   onChange={(e) =>
                     handleSaveDashboard({
                       ...dashboardForm,
-                      defaultTimeRange: e.target.value as any,
+                      defaultTimeRange: e.target.value as DashboardPreferences['defaultTimeRange'],
                     })
                   }
                   className="w-full rounded-lg border border-[#CDCFC2] dark:border-[#3A443A] bg-[#F2F0E6] dark:bg-[#0D120F] px-3.5 py-2 text-xs text-[#1C241F] dark:text-white focus:outline-none focus:ring-2 focus:ring-signal-500"
@@ -1008,7 +1008,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       handleSaveSimulation(
                         !simulationEnabled,
                         batchSize,
-                        severityDistribution as any
+                        severityDistribution as 'balanced' | 'high-critical' | 'low-info'
                       )
                     }
                     role="switch"
@@ -1048,7 +1048,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       handleSaveSimulation(
                         simulationEnabled,
                         Number(e.target.value),
-                        severityDistribution as any
+                        severityDistribution as 'balanced' | 'high-critical' | 'low-info'
                       )
                     }
                     className="w-full rounded-lg border border-[#CDCFC2] dark:border-[#3A443A] bg-[#F2F0E6] dark:bg-[#0D120F] px-3.5 py-2 text-xs text-[#1C241F] dark:text-white focus:outline-none focus:ring-2 focus:ring-signal-500"
@@ -1074,7 +1074,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       handleSaveSimulation(
                         simulationEnabled,
                         batchSize,
-                        e.target.value as any
+                        e.target.value as 'balanced' | 'high-critical' | 'low-info'
                       )
                     }
                     className="w-full rounded-lg border border-[#CDCFC2] dark:border-[#3A443A] bg-[#F2F0E6] dark:bg-[#0D120F] px-3.5 py-2 text-xs text-[#1C241F] dark:text-white focus:outline-none focus:ring-2 focus:ring-signal-500"

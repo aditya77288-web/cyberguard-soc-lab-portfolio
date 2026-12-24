@@ -25,6 +25,7 @@ import {
   LogDataSource,
   SecurityEvent,
 } from '../../types/soc';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface DataSourceDetailModalProps {
   source: LogDataSource | null;
@@ -52,6 +53,8 @@ export const DataSourceDetailModal: React.FC<DataSourceDetailModalProps> = ({
   onNavigateToExplorer,
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'events' | 'checks' | 'logs'>('overview');
+
+  useEscapeKey(isOpen && Boolean(source), onClose);
 
   if (!isOpen || !source) return null;
 

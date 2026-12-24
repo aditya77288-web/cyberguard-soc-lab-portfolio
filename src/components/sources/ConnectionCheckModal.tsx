@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ConnectionCheckRecord, LogDataSource } from '../../types/soc';
 import { simulateConnectionCheck } from '../../utils/dataSources';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface ConnectionCheckModalProps {
   source: LogDataSource;
@@ -30,6 +31,8 @@ export const ConnectionCheckModal: React.FC<ConnectionCheckModalProps> = ({
 }) => {
   const [isRunning, setIsRunning] = useState(false);
   const [currentResult, setCurrentResult] = useState<ConnectionCheckRecord | null>(null);
+
+  useEscapeKey(isOpen && !isRunning, onClose);
 
   if (!isOpen) return null;
 

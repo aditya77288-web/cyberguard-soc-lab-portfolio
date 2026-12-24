@@ -10,6 +10,7 @@ import {
   IncidentReport,
 } from '../../types/soc';
 import { generateReportFromIncident } from '../../utils/reports';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import {
   FileText,
   X,
@@ -54,6 +55,8 @@ export const GenerateReportModal: React.FC<GenerateReportModalProps> = ({
   const [customTitle, setCustomTitle] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
 
+  useEscapeKey(true, onClose);
+
   const selectedIncident = incidents.find((inc) => inc.id === selectedIncidentId);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -80,8 +83,8 @@ export const GenerateReportModal: React.FC<GenerateReportModalProps> = ({
       });
 
       onReportGenerated(generated);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to generate incident report.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to generate incident report.');
     }
   };
 

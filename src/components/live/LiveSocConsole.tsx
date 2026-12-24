@@ -1,5 +1,15 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Activity, AlertTriangle, CheckCircle2, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  WifiOff,
+} from 'lucide-react';
 
 type LiveAlert = {
   id: string;
@@ -26,6 +36,15 @@ type AlertsResponse = {
   records: LiveAlert[];
   total: number;
   returned: number;
+};
+
+type TimeRangeOption = 'all' | '1h' | '24h' | '7d';
+type LimitOption = 10 | 25 | 50 | 100;
+
+const TIME_RANGE_MS: Record<Exclude<TimeRangeOption, 'all'>, number> = {
+  '1h': 60 * 60 * 1000,
+  '24h': 24 * 60 * 60 * 1000,
+  '7d': 7 * 24 * 60 * 60 * 1000,
 };
 
 function isNullableString(value: unknown): value is string | null {
@@ -83,6 +102,11 @@ export const LiveSocConsole: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const [timeRange, setTimeRange] = useState<TimeRangeOption>('24h');
+  const [limit, setLimit] = useState<LimitOption>(50);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [minLevel, setMinLevel] = useState(0);
+  const [expandedAlertId, setExpandedAlertId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const abortInFlight = useCallback(() => {
@@ -103,6 +127,9 @@ export const LiveSocConsole: React.FC = () => {
     setTotal(0);
     setError('');
     setLastUpdated(null);
+    setSearchQuery('');
+    setMinLevel(0);
+    setExpandedAlertId(null);
   }, [abortInFlight]);
 
   const refresh = useCallback(async () => {
@@ -121,6 +148,7 @@ export const LiveSocConsole: React.FC = () => {
     setStatus(null);
     setAlerts([]);
     setTotal(0);
+    setExpandedAlertId(null);
 
     try {
       const headers = { Authorization: `Bearer ${trimmedToken}` };
@@ -152,7 +180,14 @@ export const LiveSocConsole: React.FC = () => {
         return;
       }
 
-      const alertsResponse = await fetch('/api/live-soc/alerts?limit=50', {
+      const params = new URLSearchParams({ limit: String(limit) });
+      if (timeRange !== 'all') {
+        const now = Date.now();
+        params.set('from', new Date(now - TIME_RANGE_MS[timeRange]).toISOString());
+        params.set('to', new Date(now).toISOString());
+      }
+
+      const alertsResponse = await fetch(`/api/live-soc/alerts?${params.toString()}`, {
         method: 'GET',
         headers,
         cache: 'no-store',
@@ -188,12 +223,30 @@ export const LiveSocConsole: React.FC = () => {
         setLoading(false);
       }
     }
-  }, [accessToken, abortInFlight]);
+  }, [accessToken, abortInFlight, limit, timeRange]);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     void refresh();
   };
+
+  const filteredAlerts = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return alerts.filter((alert) => {
+      if (minLevel > 0 && (alert.ruleLevel ?? -1) < minLevel) return false;
+      if (!query) return true;
+      return (
+        alert.id.toLowerCase().includes(query) ||
+        (alert.ruleDescription || '').toLowerCase().includes(query) ||
+        (alert.ruleId || '').toLowerCase().includes(query) ||
+        (alert.agentName || '').toLowerCase().includes(query) ||
+        (alert.agentId || '').toLowerCase().includes(query) ||
+        (alert.channel || '').toLowerCase().includes(query) ||
+        (alert.eventId || '').toLowerCase().includes(query) ||
+        alert.mitreIds.some((id) => id.toLowerCase().includes(query))
+      );
+    });
+  }, [alerts, minLevel, searchQuery]);
 
   const connected = status?.configured === true && status.connected === true;
 
@@ -240,7 +293,43 @@ export const LiveSocConsole: React.FC = () => {
             placeholder="Paste your server-configured token"
             className="mt-2 w-full rounded-lg border border-[#CDCFC2] bg-white px-3 py-2.5 font-mono text-xs text-[#1C241F] outline-none focus:border-[#A9492D] focus:ring-2 focus:ring-[#A9492D]/20 dark:border-[#3A443A] dark:bg-[#0D120F] dark:text-[#F0EFE6] dark:focus:border-[#E27A54]"
           />
-          <div className="mt-3 flex flex-wrap gap-2">
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="wazuh-time-range" className="block text-[11px] font-medium text-[#58635A] dark:text-[#A8B09F]">
+                Query time window
+              </label>
+              <select
+                id="wazuh-time-range"
+                value={timeRange}
+                onChange={(event) => setTimeRange(event.target.value as TimeRangeOption)}
+                className="mt-1 w-full rounded-lg border border-[#CDCFC2] bg-white px-3 py-2 text-xs text-[#1C241F] outline-none focus:border-[#A9492D] dark:border-[#3A443A] dark:bg-[#0D120F] dark:text-[#F0EFE6] dark:focus:border-[#E27A54]"
+              >
+                <option value="1h">Last 1 hour</option>
+                <option value="24h">Last 24 hours</option>
+                <option value="7d">Last 7 days</option>
+                <option value="all">All recent</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="wazuh-limit" className="block text-[11px] font-medium text-[#58635A] dark:text-[#A8B09F]">
+                Max records
+              </label>
+              <select
+                id="wazuh-limit"
+                value={limit}
+                onChange={(event) => setLimit(Number(event.target.value) as LimitOption)}
+                className="mt-1 w-full rounded-lg border border-[#CDCFC2] bg-white px-3 py-2 text-xs text-[#1C241F] outline-none focus:border-[#A9492D] dark:border-[#3A443A] dark:bg-[#0D120F] dark:text-[#F0EFE6] dark:focus:border-[#E27A54]"
+              >
+                <option value={10}>10 alerts</option>
+                <option value={25}>25 alerts</option>
+                <option value={50}>50 alerts</option>
+                <option value={100}>100 alerts</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="submit"
               disabled={loading || accessToken.trim().length < 32}
@@ -277,37 +366,114 @@ export const LiveSocConsole: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-[#CDCFC2] p-4 dark:border-[#3A443A]"><p className="text-[10px] uppercase tracking-wider text-[#798074]">Retrieved alerts</p><p className="mt-2 text-2xl font-semibold tabular-nums">{alerts.length}</p></div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-lg border border-[#CDCFC2] p-4 dark:border-[#3A443A]"><p className="text-[10px] uppercase tracking-wider text-[#798074]">Retrieved</p><p className="mt-2 text-2xl font-semibold tabular-nums">{alerts.length}</p></div>
+        <div className="rounded-lg border border-[#CDCFC2] p-4 dark:border-[#3A443A]"><p className="text-[10px] uppercase tracking-wider text-[#798074]">Shown</p><p className="mt-2 text-2xl font-semibold tabular-nums">{filteredAlerts.length}</p></div>
         <div className="rounded-lg border border-[#CDCFC2] p-4 dark:border-[#3A443A]"><p className="text-[10px] uppercase tracking-wider text-[#798074]">Total matching</p><p className="mt-2 text-2xl font-semibold tabular-nums">{total}</p></div>
-        <div className="col-span-2 rounded-lg border border-[#CDCFC2] p-4 dark:border-[#3A443A] sm:col-span-1"><p className="text-[10px] uppercase tracking-wider text-[#798074]">Mode</p><p className="mt-2 text-sm font-semibold">Live / read-only</p></div>
+        <div className="rounded-lg border border-[#CDCFC2] p-4 dark:border-[#3A443A]"><p className="text-[10px] uppercase tracking-wider text-[#798074]">Mode</p><p className="mt-2 text-sm font-semibold">Live / read-only</p></div>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-[#CDCFC2] dark:border-[#3A443A]">
-        <div className="flex items-center justify-between gap-3 border-b border-[#CDCFC2] bg-[#F2F0E6] px-4 py-3 dark:border-[#3A443A] dark:bg-[#171E18]">
-          <div><h3 className="text-sm font-semibold">Wazuh alerts</h3><p className="mt-0.5 text-[10px] text-[#798074]">Up to 50 latest indexed alerts · no local demo fixtures</p></div>
-          <span className="font-mono text-[10px] text-[#798074]">SOURCE / WAZUH</span>
+        <div className="flex flex-col gap-3 border-b border-[#CDCFC2] bg-[#F2F0E6] px-4 py-3 dark:border-[#3A443A] dark:bg-[#171E18] sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="text-sm font-semibold">Wazuh alerts</h3>
+            <p className="mt-0.5 text-[10px] text-[#798074]">Up to {limit} latest indexed alerts · no local demo fixtures</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#798074]" />
+              <input
+                type="search"
+                aria-label="Filter retrieved Wazuh alerts"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Filter host, rule, MITRE…"
+                className="w-44 rounded-md border border-[#CDCFC2] bg-white py-1.5 pl-8 pr-2.5 text-[11px] outline-none focus:border-[#A9492D] dark:border-[#3A443A] dark:bg-[#0D120F] dark:focus:border-[#E27A54]"
+              />
+            </div>
+            <select
+              aria-label="Minimum Wazuh rule level"
+              value={minLevel}
+              onChange={(event) => setMinLevel(Number(event.target.value))}
+              className="rounded-md border border-[#CDCFC2] bg-white px-2.5 py-1.5 text-[11px] outline-none focus:border-[#A9492D] dark:border-[#3A443A] dark:bg-[#0D120F] dark:focus:border-[#E27A54]"
+            >
+              <option value={0}>Any level</option>
+              <option value={4}>Level 4+</option>
+              <option value={7}>Level 7+</option>
+              <option value={10}>Level 10+</option>
+              <option value={12}>Level 12+</option>
+            </select>
+            <span className="font-mono text-[10px] text-[#798074]">SOURCE / WAZUH</span>
+          </div>
         </div>
-        {!connected || alerts.length === 0 ? (
+        {!connected || filteredAlerts.length === 0 ? (
           <div className="flex min-h-40 flex-col items-center justify-center gap-2 bg-[#F2F0E6] px-6 text-center dark:bg-[#111713]">
             {connected ? <CheckCircle2 className="h-5 w-5 text-emerald-500" /> : <WifiOff className="h-5 w-5 text-[#798074]" />}
-            <p className="text-xs font-medium">{connected ? 'No alerts returned by Wazuh.' : 'No live records available.'}</p>
-            <p className="max-w-md text-[10px] text-[#798074]">{connected ? 'The indexer connection is active, but this query returned no matching alert records.' : 'Connect to a configured Wazuh deployment to display genuine telemetry. Synthetic records are intentionally not shown here.'}</p>
+            <p className="text-xs font-medium">
+              {connected
+                ? alerts.length === 0
+                  ? 'No alerts returned by Wazuh.'
+                  : 'No retrieved alerts match your filter.'
+                : 'No live records available.'}
+            </p>
+            <p className="max-w-md text-[10px] text-[#798074]">
+              {connected
+                ? alerts.length === 0
+                  ? 'The indexer connection is active, but this query returned no matching alert records.'
+                  : 'Adjust the search query or minimum rule level to view other retrieved Wazuh records.'
+                : 'Connect to a configured Wazuh deployment to display genuine telemetry. Synthetic records are intentionally not shown here.'}
+            </p>
           </div>
         ) : (
           <div className="divide-y divide-[#CDCFC2] dark:divide-[#3A443A]">
-            {alerts.map((alert) => (
-              <article key={alert.id} className="bg-[#F2F0E6] p-4 dark:bg-[#111713]">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0"><p className="break-words text-xs font-semibold">{alert.ruleDescription || 'Wazuh alert'}</p><p className="mt-1 font-mono text-[10px] text-[#798074]">{alert.id} · Rule {alert.ruleId || '—'}</p></div>
-                  <span className="rounded border border-[#A9492D]/30 px-2 py-1 font-mono text-[10px] text-[#A9492D] dark:text-[#E27A54]">LEVEL {alert.ruleLevel ?? '—'}</span>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[10px] text-[#58635A] dark:text-[#A8B09F]">
-                  <span>Host: {alert.agentName || '—'}</span><span>Agent: {alert.agentId || '—'}</span><span>Event ID: {alert.eventId || '—'}</span><span>Channel: {alert.channel || '—'}</span>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#798074]"><span>MITRE: {alert.mitreIds.length ? alert.mitreIds.join(', ') : 'Not mapped'}</span><time>{alert.timestamp ? new Date(alert.timestamp).toLocaleString() : 'Timestamp unavailable'}</time></div>
-              </article>
-            ))}
+            {filteredAlerts.map((alert) => {
+              const isExpanded = expandedAlertId === alert.id;
+              return (
+                <article key={alert.id} className="bg-[#F2F0E6] p-4 dark:bg-[#111713]">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="break-words text-xs font-semibold">{alert.ruleDescription || 'Wazuh alert'}</p>
+                      <p className="mt-1 font-mono text-[10px] text-[#798074]">{alert.id} · Rule {alert.ruleId || '—'}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded border border-[#A9492D]/30 px-2 py-1 font-mono text-[10px] text-[#A9492D] dark:text-[#E27A54]">LEVEL {alert.ruleLevel ?? '—'}</span>
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        aria-label={isExpanded ? 'Hide alert details' : 'Show alert details'}
+                        onClick={() => setExpandedAlertId(isExpanded ? null : alert.id)}
+                        className="inline-flex items-center gap-1 rounded border border-[#CDCFC2] px-2 py-1 text-[10px] font-medium text-[#58635A] hover:bg-[#E5E2D8] dark:border-[#3A443A] dark:text-[#A8B09F] dark:hover:bg-[#252C24]"
+                      >
+                        {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                        {isExpanded ? 'Hide' : 'Details'}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[10px] text-[#58635A] dark:text-[#A8B09F]">
+                    <span>Host: {alert.agentName || '—'}</span>
+                    <span>Agent: {alert.agentId || '—'}</span>
+                    <span>Event ID: {alert.eventId || '—'}</span>
+                    <span>Channel: {alert.channel || '—'}</span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#798074]">
+                    <span>MITRE: {alert.mitreIds.length ? alert.mitreIds.join(', ') : 'Not mapped'}</span>
+                    <time>{alert.timestamp ? new Date(alert.timestamp).toLocaleString() : 'Timestamp unavailable'}</time>
+                  </div>
+                  {isExpanded && (
+                    <dl className="mt-3 grid grid-cols-1 gap-2 rounded-lg border border-[#CDCFC2] bg-white/70 p-3 text-[11px] dark:border-[#3A443A] dark:bg-[#0D120F] sm:grid-cols-2">
+                      <div><dt className="text-[10px] uppercase tracking-wider text-[#798074]">Source</dt><dd className="font-mono">{alert.source}</dd></div>
+                      <div><dt className="text-[10px] uppercase tracking-wider text-[#798074]">Document ID</dt><dd className="break-all font-mono">{alert.id}</dd></div>
+                      <div><dt className="text-[10px] uppercase tracking-wider text-[#798074]">Agent</dt><dd>{alert.agentName || '—'} ({alert.agentId || '—'})</dd></div>
+                      <div><dt className="text-[10px] uppercase tracking-wider text-[#798074]">Rule</dt><dd>{alert.ruleId || '—'} · Level {alert.ruleLevel ?? '—'}</dd></div>
+                      <div><dt className="text-[10px] uppercase tracking-wider text-[#798074]">Channel</dt><dd className="break-all">{alert.channel || '—'}</dd></div>
+                      <div><dt className="text-[10px] uppercase tracking-wider text-[#798074]">Event ID</dt><dd className="font-mono">{alert.eventId || '—'}</dd></div>
+                      <div className="sm:col-span-2"><dt className="text-[10px] uppercase tracking-wider text-[#798074]">MITRE ATT&amp;CK</dt><dd className="font-mono">{alert.mitreIds.length ? alert.mitreIds.join(', ') : 'Not mapped'}</dd></div>
+                      <div className="sm:col-span-2"><dt className="text-[10px] uppercase tracking-wider text-[#798074]">Raw log policy</dt><dd className="text-[#798074]">Excluded at indexer query and API layer (`full_log` not exposed without redaction policy).</dd></div>
+                    </dl>
+                  )}
+                </article>
+              );
+            })}
           </div>
         )}
       </div>

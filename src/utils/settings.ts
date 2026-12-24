@@ -303,13 +303,13 @@ export function validateImportPayload(jsonString: string): ImportValidationResul
     };
   }
 
-  let parsed: any;
+  let parsed: Record<string, unknown>;
   try {
-    parsed = JSON.parse(jsonString);
-  } catch (err: any) {
+    parsed = JSON.parse(jsonString) as Record<string, unknown>;
+  } catch (err: unknown) {
     return {
       isValid: false,
-      errors: [`Invalid JSON syntax: ${err?.message || 'Parse error'}`],
+      errors: [`Invalid JSON syntax: ${err instanceof Error ? err.message : 'Parse error'}`],
       warnings: [],
     };
   }
@@ -355,16 +355,19 @@ export function validateImportPayload(jsonString: string): ImportValidationResul
   const warnings: string[] = [];
 
   // Check backupMetadata
-  if (!parsed.backupMetadata || typeof parsed.backupMetadata !== 'object') {
+  const backupMetadata =
+    parsed.backupMetadata && typeof parsed.backupMetadata === 'object' && !Array.isArray(parsed.backupMetadata)
+      ? (parsed.backupMetadata as Record<string, unknown>)
+      : null;
+  if (!backupMetadata) {
     errors.push('Missing required backupMetadata header in backup.');
   } else {
-    const meta = parsed.backupMetadata;
-    if (meta.schemaVersion !== 'v1') {
+    if (backupMetadata.schemaVersion !== 'v1') {
       errors.push(
-        `Unsupported schema version "${meta.schemaVersion}". CyberGuard SOC Lab currently supports "v1".`
+        `Unsupported schema version "${String(backupMetadata.schemaVersion)}". CyberGuard SOC Lab currently supports "v1".`
       );
     }
-    if (!meta.exportTimestamp) {
+    if (!backupMetadata.exportTimestamp) {
       warnings.push('Export timestamp missing from metadata header.');
     }
   }
@@ -579,15 +582,24 @@ export function validateImportPayload(jsonString: string): ImportValidationResul
     isValid,
     errors,
     warnings,
-    preview: isValid
+    preview: isValid && backupMetadata
       ? {
-          exportTimestamp: parsed.backupMetadata?.exportTimestamp || 'Unknown',
-          appVersion: parsed.backupMetadata?.appVersion || 'Unknown',
-          schemaVersion: parsed.backupMetadata?.schemaVersion || 'v1',
+          exportTimestamp:
+            typeof backupMetadata.exportTimestamp === 'string'
+              ? backupMetadata.exportTimestamp
+              : 'Unknown',
+          appVersion:
+            typeof backupMetadata.appVersion === 'string'
+              ? backupMetadata.appVersion
+              : 'Unknown',
+          schemaVersion:
+            typeof backupMetadata.schemaVersion === 'string'
+              ? backupMetadata.schemaVersion
+              : 'v1',
           categoriesFound,
         }
       : undefined,
-    parsedData: isValid ? (parsed as ApplicationBackupPayload) : undefined,
+    parsedData: isValid ? (parsed as unknown as ApplicationBackupPayload) : undefined,
   };
 }
 
