@@ -22,6 +22,7 @@ The application has **two strictly separated modes**:
 - `src/data/` — Synthetic fixtures for Simulation Mode only.
 - `docs/` — Threat model, architecture, API reference, adapter contract, walkthrough, and case study.
 - `.github/workflows/ci.yml` — CI running frozen Bun install, secret hygiene checks, and `bun run check`.
+- `vercel.json` — SPA security headers scoped to `/((?!api/).*)` (preserves `/api/live-soc/*` stricter `no-referrer`).
 
 ## 2. Mode Separation Rules (Mandatory)
 

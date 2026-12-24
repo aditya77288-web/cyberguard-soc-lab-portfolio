@@ -50,25 +50,11 @@ Before connecting a real Wazuh Cloud trial, configure the server environment var
 
 A bearer token entered by a user can be extracted from that user's browser session and is not a substitute for a proper user identity system. Use this only for a controlled academic demo with a private token, restrict who receives it, and rotate it after the trial. For a public portfolio, keep Live SOC disabled unless access is protected appropriately.
 
-## Recommended SPA security headers (`vercel.json`)
+## SPA security headers (`vercel.json`)
 
-The API routes already emit `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`. For the static SPA shell (`/`), consider adding a `vercel.json` after review and deployment approval:
+The API routes emit `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer`. Static SPA responses (`/` and assets) receive `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, and `Permissions-Policy: camera=(), microphone=(), geolocation=()` via `vercel.json` using `/((?!api/).*)` so API responses keep their stricter `no-referrer` policy.
 
-```json
-{
-  "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
-      ]
-    }
-  ]
-}
-```
+Note: `vercel.json` takes effect on Vercel Preview immediately and on Production once PR #15 is merged.
 
 ## Troubleshooting
 
