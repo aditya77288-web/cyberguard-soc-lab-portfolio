@@ -6,7 +6,6 @@ node_modules/
 # Production build outputs
 dist/
 build/
-public/
 
 # Testing & Coverage
 coverage/

@@ -13,6 +13,7 @@ import {
   Database,
   ShieldAlert,
 } from 'lucide-react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 export type ResetScopeType = 'preferences' | 'dataset' | 'clear-all';
 
@@ -31,6 +32,8 @@ export const ResetConfirmationModal: React.FC<ResetConfirmationModalProps> = ({
 }) => {
   const [typedConfirmation, setTypedConfirmation] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+
+  useEscapeKey(isOpen && Boolean(scope) && !isProcessing, onClose);
 
   if (!isOpen || !scope) return null;
 

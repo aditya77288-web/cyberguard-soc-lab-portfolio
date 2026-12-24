@@ -257,7 +257,10 @@ export const IncidentReportsPage: React.FC<IncidentReportsPageProps> = ({
             <select
               value={filters.sortBy}
               onChange={(e) =>
-                setFilters((prev) => ({ ...prev, sortBy: e.target.value as any }))
+                setFilters((prev) => ({
+                  ...prev,
+                  sortBy: e.target.value as ReportFilterState['sortBy'],
+                }))
               }
               className="rounded-lg border border-[#CDCFC2] dark:border-[#3A443A] bg-[#F0EFE6] dark:bg-[#111713] px-3 py-2 text-xs text-[#1C241F] dark:text-[#F0EFE6] focus:border-[#A9492D] dark:focus:border-[#E27A54] focus:outline-none"
             >

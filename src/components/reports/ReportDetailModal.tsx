@@ -16,6 +16,7 @@ import {
   validateReportForCompletion,
   updateReportStatus,
 } from '../../utils/reports';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import {
   X,
   Printer,
@@ -69,6 +70,7 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
   onNavigateToIncident,
 }) => {
   const [activeTab, setActiveTab] = useState<TabMode>('document');
+  useEscapeKey(true, onClose);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null
   );
@@ -120,8 +122,8 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
         type: 'success',
         message: 'Report sections refreshed with latest incident telemetry.',
       });
-    } catch (err: any) {
-      setFeedback({ type: 'error', message: err?.message || 'Failed to refresh sections.' });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', message: err instanceof Error ? err.message : 'Failed to refresh sections.' });
     }
   };
 
@@ -155,8 +157,8 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
         type: 'success',
         message: `Report status transitioned to ${newStatus}.`,
       });
-    } catch (err: any) {
-      setFeedback({ type: 'error', message: err?.message || 'Status transition failed.' });
+    } catch (err: unknown) {
+      setFeedback({ type: 'error', message: err instanceof Error ? err.message : 'Status transition failed.' });
     }
   };
 
@@ -744,7 +746,7 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
                 <select
                   id="edit-severity"
                   value={editImpactSeverity}
-                  onChange={(e) => setEditImpactSeverity(e.target.value as any)}
+                  onChange={(e) => setEditImpactSeverity(e.target.value as IncidentReport['impactSeverity'])}
                   className="w-full rounded-lg border border-[#CDCFC2] dark:border-slate-700 bg-[#F2F0E6] dark:bg-slate-950 px-3 py-2 text-[#1C241F] dark:text-white focus:border-signal-500 focus:outline-none focus:ring-1 focus:ring-signal-500"
                 >
                   <option value="Not Determined">Not Determined</option>
@@ -805,7 +807,7 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
                   <div className="flex gap-2">
                     <select
                       value={newRecPriority}
-                      onChange={(e) => setNewRecPriority(e.target.value as any)}
+                      onChange={(e) => setNewRecPriority(e.target.value as ReportRecommendation['priority'])}
                       className="rounded-lg border border-[#CDCFC2] dark:border-slate-700 bg-[#F2F0E6] dark:bg-slate-900 px-2 py-1.5 text-[#1C241F] dark:text-white focus:outline-none focus:border-signal-500"
                     >
                       <option value="High">High</option>
@@ -814,7 +816,7 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
                     </select>
                     <select
                       value={newRecCategory}
-                      onChange={(e) => setNewRecCategory(e.target.value as any)}
+                      onChange={(e) => setNewRecCategory(e.target.value as ReportRecommendation['category'])}
                       className="rounded-lg border border-[#CDCFC2] dark:border-slate-700 bg-[#F2F0E6] dark:bg-slate-900 px-2 py-1.5 text-[#1C241F] dark:text-white flex-1 focus:outline-none focus:border-signal-500"
                     >
                       <option value="Containment & Hardening">Hardening</option>

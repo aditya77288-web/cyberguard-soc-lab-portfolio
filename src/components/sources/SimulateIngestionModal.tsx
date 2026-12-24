@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { LogDataSource, SecurityEvent } from '../../types/soc';
 import { generateSyntheticEvents } from '../../utils/dataSources';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface SimulateIngestionModalProps {
   source: LogDataSource;
@@ -46,6 +47,8 @@ export const SimulateIngestionModal: React.FC<SimulateIngestionModalProps> = ({
     rejected: number;
     error?: string;
   } | null>(null);
+
+  useEscapeKey(isOpen && !isIngesting, onClose);
 
   if (!isOpen) return null;
 

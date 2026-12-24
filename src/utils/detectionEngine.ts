@@ -14,17 +14,17 @@ export const LOCAL_STORAGE_RULES_KEY = 'cyberguard_soc_rules_v1';
 /**
  * Safely extracts a value from a SecurityEvent given a field path (e.g. "details.port" or "host").
  */
-export function getEventFieldValue(event: SecurityEvent, fieldPath: string): any {
+export function getEventFieldValue(event: SecurityEvent, fieldPath: string): unknown {
   if (!event || !fieldPath) return undefined;
 
   const parts = fieldPath.split('.');
-  let current: any = event;
+  let current: unknown = event;
 
   for (const part of parts) {
-    if (current === null || current === undefined) {
+    if (current === null || current === undefined || typeof current !== 'object') {
       return undefined;
     }
-    current = current[part];
+    current = (current as Record<string, unknown>)[part];
   }
 
   return current;
@@ -33,7 +33,7 @@ export function getEventFieldValue(event: SecurityEvent, fieldPath: string): any
 /**
  * Evaluates whether an extracted field value satisfies a single FieldMatcher.
  */
-export function evaluateMatcher(eventValue: any, matcher: FieldMatcher): boolean {
+export function evaluateMatcher(eventValue: unknown, matcher: FieldMatcher): boolean {
   if (eventValue === undefined || eventValue === null) {
     return false;
   }

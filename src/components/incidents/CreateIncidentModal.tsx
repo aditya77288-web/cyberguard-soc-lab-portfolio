@@ -12,6 +12,7 @@ import {
   createIncident,
 } from '../../utils/incidents';
 import { MOCK_ANALYSTS } from '../../data/mockSocData';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 interface CreateIncidentModalProps {
   isOpen: boolean;
@@ -36,6 +37,8 @@ export const CreateIncidentModal: React.FC<CreateIncidentModalProps> = ({
   const [assignedAnalyst, setAssignedAnalyst] = useState<string>(MOCK_ANALYSTS[0]);
   const [initialNote, setInitialNote] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
 

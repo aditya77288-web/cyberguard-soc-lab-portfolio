@@ -30,7 +30,7 @@
 
 CyberGuard SOC Lab provides security students, homelab practitioners, and aspiring blue-team defenders with an interactive, hands-on Security Operations Center simulation interface. Built with **React 19**, **TypeScript**, and **Tailwind CSS v4**, the application models end-to-end SOC workflows using local synthetic telemetry: from simulated log ingestion and local Sigma rule evaluation to curated MITRE ATT&CK coverage analysis, structured incident triage, forensic timeline tracking, and formal investigation reporting.
 
-The interface is styled with a **Midnight Blue + Electric Cyan** theme, featuring synchronized toggling between **Dark Mode** and **Light Mode** with local persistence.
+The interface uses a warm **SOC Workbench** design system with synchronized toggling between **Dark Mode** (`#111713` / `#1A211B` with `#C3D579` sage and `#E27A54` terracotta accents) and **Light Mode** (`#E9E5D9` / `#F2F0E6` with `#526447` olive and `#A9492D` terracotta accents), with local persistence.
 
 ---
 
@@ -187,17 +187,17 @@ CyberGuard SOC Lab comprises 10 integrated educational SOC modules:
 
 ---
 
-## Design System: Midnight Blue + Electric Cyan
+## Design System: SOC Workbench Palette
 
-CyberGuard SOC Lab features a custom **Midnight Blue + Electric Cyan** design system:
+CyberGuard SOC Lab uses a high-contrast **SOC Workbench** palette designed for calm, readable triage:
 
 * **Dark Mode**:
-  - Deep midnight blue base (`#0B1220`) with layered surface cards (`#111C30`, `#17243A`).
-  - Electric cyan accents (`#06B6D4`, `#22D3EE`, `#00F0FF`) for active tabs, borders, and interactive states.
-  - Balanced high-contrast text (`#F8FAFC`, `#CBD5E1`, `#94A3B8`).
+  - Deep charcoal-forest canvas (`#111713`) with layered surface cards (`#0D120F`, `#1A211B`, `#252C24`).
+  - Terracotta (`#E27A54`) and sage/olive (`#C3D579`) accents for active tabs, borders, and status states.
+  - Balanced text tokens (`#F0EFE6`, `#A8B09F`, `#808A7C`).
 * **Light Mode**:
-  - Crisp, professional slate and white canvas (`#F8FAFC`, `#FFFFFF`) with subtle cool-grey borders (`#E2E8F0`).
-  - High-contrast typography (`#0F172A`, `#334155`) ensuring readable tables and metric cards.
+  - Warm paper canvas (`#E9E5D9`, `#F2F0E6`) with elevated panels (`#E1DED1`) and muted borders (`#CDCFC2`).
+  - High-contrast typography (`#1C241F`, `#58635A`, `#798074`) with terracotta (`#A9492D`) and olive (`#526447`) accents.
 * **Theme Switching & Synchronization**:
   - Instant theme toggle available in the header and Settings module.
   - Full synchronization between controls and instant DOM class switching.
@@ -326,8 +326,13 @@ cyberguard-soc-lab-portfolio/     # Repository root (npm package: cyberguard-soc
         ├── mitreAttack.ts / .test.ts   # ATT&CK coverage algorithm & tests
         ├── reports.ts / .test.ts       # Report generator & refresh tests
         ├── settings.ts / .test.ts      # Settings persistence & backup tests
-        ├── themeClasses.ts             # Midnight Blue theme class utilities
-        └── threatIntel.ts / .test.ts   # Threat intelligence risk scoring & tests
+        ├── threatIntel.ts / .test.ts   # Threat intelligence risk scoring & tests
+        └── wazuh.ts / .test.ts         # Read-only Wazuh Indexer client & tests
+    ├── hooks/
+    │   └── useEscapeKey.ts             # Shared Escape-key modal accessibility hook
+    └── server/
+        ├── liveSocApi.ts / .test.ts    # Protected Live SOC API handler & security tests
+        └── vercelLiveSocHandler.ts     # Vercel Node.js (req, res) ESM adapter
 ```
 
 ---

@@ -42,7 +42,10 @@ export function normalizeIncomingEvent(
 
   // Normalize action
   const validActions = ['Blocked', 'Alerted', 'Quarantined', 'Logged'] as const;
-  const action = validActions.includes(raw.action as any) ? raw.action! : 'Logged';
+  const action: (typeof validActions)[number] =
+    raw.action && validActions.includes(raw.action as (typeof validActions)[number])
+      ? (raw.action as (typeof validActions)[number])
+      : 'Logged';
 
   return {
     id,
